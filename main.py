@@ -1,13 +1,22 @@
+
 from fastapi import FastAPI
 
-app = FastAPI()
+from controllers.auth_controller import router as auth_router
+
+
+app = FastAPI(
+    title="AI Project API",
+    description="AI Project Authentication Backend",
+    version="1.0.0"
+)
 
 
 @app.get("/")
-async def root():
-    return {"message": "Hello World"}
+def root():
+
+    return {
+        "message": "Welcome to AI Project Backend"
+    }
 
 
-@app.get("/hello/{name}")
-async def say_hello(name: str):
-    return {"message": f"Hello {name}"}
+app.include_router(auth_router)
