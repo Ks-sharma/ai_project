@@ -20,6 +20,10 @@ import {
   CITIZEN_SETTINGS_EVENT,
   getCitizenSettings,
 } from '../../services/citizenSettingsService'
+import {
+  GOV_SETTINGS_EVENT,
+  getGovernmentSettings,
+} from '../../services/governmentSettingsService'
 import { resolveCompanionAnimationState } from '../../utils/aiAnimationController'
 import '../../styles/ai-companion.css'
 
@@ -95,14 +99,16 @@ function AICompanionSession({ authenticatedRole }) {
   const osPrefersReducedMotion = useMediaQuery(
     '(prefers-reduced-motion: reduce)'
   )
-  const [citizenReducedMotion, setCitizenReducedMotion] = useState(() =>
-    authenticatedRole === 'citizen'
-      ? getCitizenSettings().accessibility.reducedMotion
-      : false
-  )
-  const prefersReducedMotion =
-    osPrefersReducedMotion ||
-    (authenticatedRole === 'citizen' && citizenReducedMotion)
+  const [roleReducedMotion, setRoleReducedMotion] = useState(() => {
+    if (authenticatedRole === 'citizen') {
+      return getCitizenSettings().accessibility.reducedMotion
+    }
+    if (authenticatedRole === 'government') {
+      return getGovernmentSettings().accessibility.reducedMotion
+    }
+    return false
+  })
+  const prefersReducedMotion = osPrefersReducedMotion || roleReducedMotion
 
   const [initialSession] = useState(() =>
     loadRoleConversation(authenticatedRole)
@@ -127,19 +133,30 @@ function AICompanionSession({ authenticatedRole }) {
   const [isSuccess, setIsSuccess] = useState(false)
 
   useEffect(() => {
-    if (authenticatedRole !== 'citizen') return undefined
+    if (authenticatedRole !== 'citizen' && authenticatedRole !== 'government') {
+      return undefined
+    }
+
+    const eventName =
+      authenticatedRole === 'citizen'
+        ? CITIZEN_SETTINGS_EVENT
+        : GOV_SETTINGS_EVENT
+    const readFallback =
+      authenticatedRole === 'citizen'
+        ? getCitizenSettings
+        : getGovernmentSettings
 
     function handleSettingsUpdated(event) {
-      const next = event?.detail || getCitizenSettings()
+      const next = event?.detail || readFallback()
       if (next?.language) {
         setLanguage(next.language)
       }
-      setCitizenReducedMotion(Boolean(next?.accessibility?.reducedMotion))
+      setRoleReducedMotion(Boolean(next?.accessibility?.reducedMotion))
     }
 
-    window.addEventListener(CITIZEN_SETTINGS_EVENT, handleSettingsUpdated)
+    window.addEventListener(eventName, handleSettingsUpdated)
     return () => {
-      window.removeEventListener(CITIZEN_SETTINGS_EVENT, handleSettingsUpdated)
+      window.removeEventListener(eventName, handleSettingsUpdated)
     }
   }, [authenticatedRole])
 

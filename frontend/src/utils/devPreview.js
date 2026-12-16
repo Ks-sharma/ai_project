@@ -42,5 +42,4 @@ export function enterDevGovernmentPreview() {
 
 export function exitDevPreview() {
   sessionStorage.removeItem(DEV_PREVIEW_KEY)
-  sessionStorage.removeItem('civiclens_dev_gov_issues')
 }

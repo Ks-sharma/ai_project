@@ -4,7 +4,10 @@ import {
   ArrowLeft,
   Building2,
   Clock,
+  Search,
   SearchX,
+  UserCheck,
+  X,
 } from 'lucide-react'
 import { GovernmentLayout } from '../components/GovernmentLayout'
 import { DepartmentIssueTable } from '../components/government/departments/DepartmentIssueTable'
@@ -21,6 +24,7 @@ export function GovernmentDepartmentDetails() {
   const { departmentId } = useParams()
   const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
   const [, setRefreshTick] = useState(0)
+  const [officerSearch, setOfficerSearch] = useState('')
 
   const departmentMeta = getDepartmentById(departmentId)
   const allIssues = getDemoGovernmentIssues()
@@ -143,6 +147,115 @@ export function GovernmentDepartmentDetails() {
               currentDepartmentName={deptStats.name}
               onIssueReassigned={() => setRefreshTick((prev) => prev + 1)}
             />
+
+            {/* Assigned Officers */}
+            <section
+              className="gov-panel"
+              aria-labelledby="dept-officers-heading"
+            >
+              <div className="gov-panel-header gov-officers-header">
+                <div>
+                  <h2 id="dept-officers-heading">Assigned Officers</h2>
+                  <p>
+                    Illustrative municipal roster associated with {deptStats.name}
+                  </p>
+                </div>
+                <div className="gov-officers-search">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={officerSearch}
+                    onChange={(e) => setOfficerSearch(e.target.value)}
+                    placeholder="Search roster officer..."
+                    aria-label="Search department officers"
+                  />
+                  {officerSearch && (
+                    <button
+                      type="button"
+                      className="gov-officers-clear-btn"
+                      onClick={() => setOfficerSearch('')}
+                      aria-label="Clear officer search"
+                    >
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {(() => {
+                const roster = Array.isArray(deptStats.officers)
+                  ? deptStats.officers
+                  : []
+                const q = officerSearch.trim().toLowerCase()
+                const filteredOfficers = q
+                  ? roster.filter(
+                      (off) =>
+                        off.name.toLowerCase().includes(q) ||
+                        off.title.toLowerCase().includes(q)
+                    )
+                  : roster
+
+                if (roster.length === 0) {
+                  return (
+                    <div className="details-empty-inline">
+                      <UserCheck size={18} aria-hidden="true" />
+                      <span>
+                        No department-assigned officers are listed in the demo
+                        roster for {deptStats.name}.
+                      </span>
+                    </div>
+                  )
+                }
+
+                if (filteredOfficers.length === 0) {
+                  return (
+                    <div className="details-empty-inline">
+                      <SearchX size={18} aria-hidden="true" />
+                      <span>
+                        No officers match &ldquo;{officerSearch.trim()}&rdquo;.
+                      </span>
+                    </div>
+                  )
+                }
+
+                return (
+                  <div className="gov-officers-grid">
+                    {filteredOfficers.map((off) => (
+                      <article key={off.id} className="gov-officer-card">
+                        <div className="gov-officer-top">
+                          <span className="gov-officer-avatar" aria-hidden="true">
+                            {off.name
+                              .split(/\s+/)
+                              .map((part) => part[0])
+                              .join('')
+                              .slice(0, 2)
+                              .toUpperCase()}
+                          </span>
+                          <div>
+                            <h3>{off.name}</h3>
+                            <p>{off.title}</p>
+                          </div>
+                        </div>
+                        <div className="gov-officer-stats">
+                          <div>
+                            <span>Assigned</span>
+                            <strong>{off.assignedCount}</strong>
+                          </div>
+                          <div>
+                            <span>Active</span>
+                            <strong>{off.activeCount}</strong>
+                          </div>
+                          <div>
+                            <span>Resolved</span>
+                            <strong>{off.resolvedCount}</strong>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )
+              })()}
+            </section>
 
             {/* Recent Department Activity */}
             <section

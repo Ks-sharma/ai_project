@@ -273,11 +273,36 @@ export function IssueTriagePanel({ issue, onIssueUpdated }) {
             disabled={isSaving}
           >
             <option value="">Unassigned</option>
-            {MOCK_OFFICIAL_ASSIGNEES.map((off) => (
-              <option key={off.id} value={off.name}>
-                {off.name} ({off.department})
-              </option>
-            ))}
+            {(() => {
+              const deptOfficials = MOCK_OFFICIAL_ASSIGNEES.filter(
+                (off) => off.department === department
+              )
+              const otherOfficials = MOCK_OFFICIAL_ASSIGNEES.filter(
+                (off) => off.department !== department
+              )
+              return (
+                <>
+                  {deptOfficials.length > 0 && (
+                    <optgroup label={`${department} Roster`}>
+                      {deptOfficials.map((off) => (
+                        <option key={off.id} value={off.name}>
+                          {off.name} — {off.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {otherOfficials.length > 0 && (
+                    <optgroup label="Other Municipal Officials">
+                      {otherOfficials.map((off) => (
+                        <option key={off.id} value={off.name}>
+                          {off.name} ({off.department})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </>
+              )
+            })()}
           </select>
         </div>
 

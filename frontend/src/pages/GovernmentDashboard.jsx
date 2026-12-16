@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   FileText,
@@ -26,9 +27,9 @@ import {
 } from 'recharts'
 import { GovernmentLayout } from '../components/GovernmentLayout'
 import {
+  GOVERNMENT_DEPARTMENT_CATALOG,
   GOV_PRIORITY_META,
   GOV_STATUS_META,
-  MOCK_GOVERNMENT_OFFICIAL,
   MOCK_MUNICIPALITY,
   getAttentionIssues,
   getDepartmentWorkload,
@@ -36,6 +37,10 @@ import {
   getRecentOfficialActivity,
   getWardDistribution,
 } from '../data/governmentDashboardMock'
+import {
+  GOV_PROFILE_EVENT,
+  getGovernmentProfile,
+} from '../services/governmentProfileService'
 import { computeIssueTrendSeries } from '../utils/governmentAnalytics'
 import { getDemoGovernmentIssues } from '../services/governmentIssueService'
 
@@ -56,7 +61,19 @@ function getActivityIcon(action) {
 }
 
 export function GovernmentDashboard() {
+  const [official, setOfficial] = useState(() => getGovernmentProfile())
   const issues = getDemoGovernmentIssues()
+
+  useEffect(() => {
+    function handleGovProfileUpdated(event) {
+      setOfficial(event?.detail || getGovernmentProfile())
+    }
+
+    window.addEventListener(GOV_PROFILE_EVENT, handleGovProfileUpdated)
+    return () => {
+      window.removeEventListener(GOV_PROFILE_EVENT, handleGovProfileUpdated)
+    }
+  }, [])
   const kpiStats = getGovernmentKpiStats(issues)
   const wardDistribution = getWardDistribution(issues)
   const departmentWorkload = getDepartmentWorkload(issues)
@@ -66,7 +83,7 @@ export function GovernmentDashboard() {
   const maxWardCount = Math.max(...wardDistribution.map((w) => w.count), 1)
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout official={official}>
       <div className="dashboard-content">
         {/* Welcome & Municipality Context */}
         <section
@@ -78,10 +95,10 @@ export function GovernmentDashboard() {
               <span className="welcome-eyebrow">MUNICIPAL OPERATIONS</span>
               <span className="gov-scope-pill">
                 <Building2 size={13} aria-hidden="true" />
-                <span>Viewing issues across {MOCK_MUNICIPALITY.name}</span>
+                <span>Viewing issues across {official.municipalityName}</span>
               </span>
             </div>
-            <h1>Good morning, {MOCK_GOVERNMENT_OFFICIAL.name}</h1>
+            <h1>Good morning, {official.name}</h1>
             <p>Municipality-wide civic issue overview.</p>
           </div>
 
@@ -100,19 +117,29 @@ export function GovernmentDashboard() {
         >
           {kpiStats.map((stat) => {
             const Icon = KPI_ICONS[stat.id] || FileText
+            const targetUrl =
+              stat.id === 'total'
+                ? '/government/issues'
+                : `/government/issues?status=${encodeURIComponent(stat.id)}`
             return (
-              <article key={stat.id} className="stat-card">
-                <div className="stat-card-header">
-                  <span className="stat-label">{stat.label}</span>
-                  <span
-                    className={`stat-icon-badge tone-${stat.tone}`}
-                    aria-hidden="true"
-                  >
-                    <Icon size={19} />
-                  </span>
-                </div>
-                <strong className="stat-value">{stat.value}</strong>
-                <span className="stat-caption">{stat.caption}</span>
+              <article key={stat.id} className="stat-card stat-card-link">
+                <Link
+                  to={targetUrl}
+                  className="stat-card-anchor"
+                  aria-label={`${stat.label}: ${stat.value}. View matching issues`}
+                >
+                  <div className="stat-card-header">
+                    <span className="stat-label">{stat.label}</span>
+                    <span
+                      className={`stat-icon-badge tone-${stat.tone}`}
+                      aria-hidden="true"
+                    >
+                      <Icon size={19} />
+                    </span>
+                  </div>
+                  <strong className="stat-value">{stat.value}</strong>
+                  <span className="stat-caption">{stat.caption}</span>
+                </Link>
               </article>
             )
           })}
@@ -206,29 +233,36 @@ export function GovernmentDashboard() {
               </span>
             </div>
 
-            <ul className="ward-list">
-              {wardDistribution.map((item) => {
-                const widthPercent = Math.round(
-                  (item.count / maxWardCount) * 100
-                )
-                return (
-                  <li key={item.ward} className="ward-row">
-                    <div className="ward-row-top">
-                      <span className="ward-name">{item.ward}</span>
-                      <span className="ward-count">
-                        {item.count} {item.count === 1 ? 'report' : 'reports'}
-                      </span>
-                    </div>
-                    <div className="ward-bar-track" aria-hidden="true">
-                      <div
-                        className="ward-bar-fill"
-                        style={{ width: `${widthPercent}%` }}
-                      />
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+            {wardDistribution.length === 0 ? (
+              <div className="details-empty-inline">
+                <MapPin size={18} aria-hidden="true" />
+                <span>No ward distribution data is available yet.</span>
+              </div>
+            ) : (
+              <ul className="ward-list">
+                {wardDistribution.map((item) => {
+                  const widthPercent = Math.round(
+                    (item.count / maxWardCount) * 100
+                  )
+                  return (
+                    <li key={item.ward} className="ward-row">
+                      <div className="ward-row-top">
+                        <span className="ward-name">{item.ward}</span>
+                        <span className="ward-count">
+                          {item.count} {item.count === 1 ? 'report' : 'reports'}
+                        </span>
+                      </div>
+                      <div className="ward-bar-track" aria-hidden="true">
+                        <div
+                          className="ward-bar-fill"
+                          style={{ width: `${widthPercent}%` }}
+                        />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </section>
         </div>
 
@@ -246,33 +280,46 @@ export function GovernmentDashboard() {
           </div>
 
           <div className="dept-grid">
-            {departmentWorkload.map((dept) => (
-              <article key={dept.department} className="dept-card">
-                <div className="dept-card-top">
-                  <h3>{dept.department}</h3>
-                  <span className="dept-rate-pill">
-                    {dept.resolutionRate}% resolved
-                  </span>
-                </div>
-                <div className="dept-metrics">
-                  <span>
-                    <strong>{dept.active}</strong> active
-                  </span>
-                  <span>
-                    <strong>{dept.resolved}</strong> resolved
-                  </span>
-                  <span>
-                    <strong>{dept.total}</strong> total
-                  </span>
-                </div>
-                <div className="dept-bar-track" aria-hidden="true">
-                  <div
-                    className="dept-bar-fill"
-                    style={{ width: `${dept.resolutionRate}%` }}
-                  />
-                </div>
-              </article>
-            ))}
+            {departmentWorkload.map((dept) => {
+              const deptMeta = GOVERNMENT_DEPARTMENT_CATALOG.find(
+                (item) => item.name === dept.department
+              )
+              const deptTarget = deptMeta
+                ? `/government/departments/${deptMeta.id}`
+                : '/government/departments'
+              return (
+                <article
+                  key={dept.department}
+                  className="dept-card dept-card-link"
+                >
+                  <Link to={deptTarget} className="dept-card-anchor">
+                    <div className="dept-card-top">
+                      <h3>{dept.department}</h3>
+                      <span className="dept-rate-pill">
+                        {dept.resolutionRate}% resolved
+                      </span>
+                    </div>
+                    <div className="dept-metrics">
+                      <span>
+                        <strong>{dept.active}</strong> active
+                      </span>
+                      <span>
+                        <strong>{dept.resolved}</strong> resolved
+                      </span>
+                      <span>
+                        <strong>{dept.total}</strong> total
+                      </span>
+                    </div>
+                    <div className="dept-bar-track" aria-hidden="true">
+                      <div
+                        className="dept-bar-fill"
+                        style={{ width: `${dept.resolutionRate}%` }}
+                      />
+                    </div>
+                  </Link>
+                </article>
+              )
+            })}
           </div>
         </section>
 
@@ -295,8 +342,18 @@ export function GovernmentDashboard() {
               </Link>
             </div>
 
-            {/* Desktop & Tablet Table */}
-            <div className="issues-table-wrap">
+            {attentionIssues.length === 0 ? (
+              <div className="details-empty-inline">
+                <CheckCircle2 size={18} aria-hidden="true" />
+                <span>
+                  No critical, high-priority, or overdue issues require
+                  immediate attention.
+                </span>
+              </div>
+            ) : (
+              <>
+                {/* Desktop & Tablet Table */}
+                <div className="issues-table-wrap">
               <table className="issues-table gov-attention-table">
                 <thead>
                   <tr>
@@ -424,6 +481,8 @@ export function GovernmentDashboard() {
                 )
               })}
             </div>
+              </>
+            )}
           </section>
 
           {/* Recent Official Activity */}

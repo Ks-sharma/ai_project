@@ -5,10 +5,12 @@ import {
   FileText,
   BarChart3,
   Building2,
+  Bell,
+  Settings,
   LogOut,
   X,
 } from 'lucide-react'
-import { MOCK_GOVERNMENT_OFFICIAL } from '../data/governmentDashboardMock'
+import { getGovernmentProfile } from '../services/governmentProfileService'
 import { exitDevPreview } from '../utils/devPreview'
 
 const GOV_NAV_ITEMS = [
@@ -16,14 +18,13 @@ const GOV_NAV_ITEMS = [
   { to: '/government/issues', label: 'All Issues', icon: FileText },
   { to: '/government/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/government/departments', label: 'Departments', icon: Building2 },
+  { to: '/government/notifications', label: 'Notifications', icon: Bell },
+  { to: '/government/settings', label: 'Settings', icon: Settings },
 ]
 
-export function GovernmentSidebar({
-  isOpen,
-  onClose,
-  official = MOCK_GOVERNMENT_OFFICIAL,
-}) {
+export function GovernmentSidebar({ isOpen, onClose, official }) {
   const navigate = useNavigate()
+  const activeOfficial = official || getGovernmentProfile()
 
   function handleLogout() {
     sessionStorage.removeItem('civiclens_session')
@@ -92,15 +93,22 @@ export function GovernmentSidebar({
         </div>
 
         <div className="sidebar-bottom">
-          <div className="gov-sidebar-profile">
+          <NavLink
+            to="/government/profile"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `gov-sidebar-profile ${isActive ? 'active' : ''}`
+            }
+            aria-label={`Open profile for ${activeOfficial.name}`}
+          >
             <span className="gov-sidebar-avatar" aria-hidden="true">
-              {official.initials}
+              {activeOfficial.initials}
             </span>
             <div className="gov-sidebar-profile-text">
-              <strong>{official.name}</strong>
-              <span>{official.title}</span>
+              <strong>{activeOfficial.name}</strong>
+              <span>{activeOfficial.title}</span>
             </div>
-          </div>
+          </NavLink>
 
           <button
             type="button"

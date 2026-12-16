@@ -456,6 +456,7 @@
 .dashboard-content {
   max-width: 1180px;
   margin: 0 auto;
+  padding-bottom: 5.5rem;
   display: flex;
   flex-direction: column;
   gap: 24px;

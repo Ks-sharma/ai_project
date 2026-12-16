@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   FileText,
   Clock,
@@ -52,13 +52,22 @@ const PAGE_SIZE_OPTIONS = [5, 10, 20]
 export function GovernmentIssues() {
   const issues = getDemoGovernmentIssues()
   const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const validStatuses = useMemo(
+    () => new Set(GOV_STATUS_FILTER_OPTIONS.map((opt) => opt.value)),
+    []
+  )
+
+  const paramStatus = searchParams.get('status')
+  const statusFilter =
+    paramStatus && validStatuses.has(paramStatus) ? paramStatus : 'all'
+  const priorityFilter = searchParams.get('priority') || 'all'
+  const departmentFilter = searchParams.get('department') || 'all'
 
   const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [priorityFilter, setPriorityFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [wardFilter, setWardFilter] = useState('all')
-  const [departmentFilter, setDepartmentFilter] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(5)
@@ -117,9 +126,21 @@ export function GovernmentIssues() {
     departmentFilter !== 'all',
   ].filter(Boolean).length
 
-  function handleFilterChange(setter, value) {
-    setter(value)
+  function handleFilterChange(setter, value, paramKey) {
     setCurrentPage(1)
+    if (paramKey) {
+      const next = new URLSearchParams(searchParams)
+      if (!value || value === 'all') {
+        next.delete(paramKey)
+      } else {
+        next.set(paramKey, value)
+      }
+      setSearchParams(next, { replace: true })
+      return
+    }
+    if (setter) {
+      setter(value)
+    }
   }
 
   function handleSortChange(value) {
@@ -134,12 +155,12 @@ export function GovernmentIssues() {
 
   function handleClearAllFilters() {
     setSearchQuery('')
-    setStatusFilter('all')
-    setPriorityFilter('all')
     setCategoryFilter('all')
     setWardFilter('all')
-    setDepartmentFilter('all')
     setCurrentPage(1)
+    if (searchParams.toString()) {
+      setSearchParams({}, { replace: true })
+    }
   }
 
   return (
@@ -300,7 +321,7 @@ export function GovernmentIssues() {
                   className="issue-category-select"
                   value={statusFilter}
                   onChange={(e) =>
-                    handleFilterChange(setStatusFilter, e.target.value)
+                    handleFilterChange(null, e.target.value, 'status')
                   }
                 >
                   <option value="all">All Statuses</option>
@@ -324,7 +345,7 @@ export function GovernmentIssues() {
                   className="issue-category-select"
                   value={priorityFilter}
                   onChange={(e) =>
-                    handleFilterChange(setPriorityFilter, e.target.value)
+                    handleFilterChange(null, e.target.value, 'priority')
                   }
                 >
                   <option value="all">All Priorities</option>
@@ -390,7 +411,7 @@ export function GovernmentIssues() {
                   className="issue-category-select"
                   value={departmentFilter}
                   onChange={(e) =>
-                    handleFilterChange(setDepartmentFilter, e.target.value)
+                    handleFilterChange(null, e.target.value, 'department')
                   }
                 >
                   <option value="all">All Departments</option>

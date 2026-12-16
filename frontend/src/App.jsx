@@ -15,23 +15,49 @@ import { CitizenNotifications } from './pages/CitizenNotifications'
 import { GovernmentDashboard } from './pages/GovernmentDashboard'
 import { GovernmentIssues } from './pages/GovernmentIssues'
 import { GovernmentIssueDetails } from './pages/GovernmentIssueDetails'
-import { GovernmentAnalytics } from './pages/GovernmentAnalytics'
 import { GovernmentDepartments } from './pages/GovernmentDepartments'
 import { GovernmentDepartmentDetails } from './pages/GovernmentDepartmentDetails'
+import { GovernmentNotifications } from './pages/GovernmentNotifications'
+import { GovernmentProfile } from './pages/GovernmentProfile'
+import { GovernmentSettings } from './pages/GovernmentSettings'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import './App.css'
 
+const lazyNamed = (importer, exportName) =>
+  lazy(() => importer().then((m) => ({ default: m[exportName] })))
+
+const GovernmentAnalytics = lazyNamed(
+  () => import('./pages/GovernmentAnalytics'),
+  'GovernmentAnalytics'
+)
+
 const DevRobotPreview = import.meta.env.DEV
-  ? lazy(() =>
-      import('./pages/DevRobotPreview').then((m) => ({
-        default: m.DevRobotPreview,
-      }))
-    )
+  ? lazyNamed(() => import('./pages/DevRobotPreview'), 'DevRobotPreview')
   : null
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        color: '#475569',
+        fontSize: '0.95rem',
+        fontWeight: 500,
+      }}
+    >
+      Loading CivicLens...
+    </div>
+  )
+}
 
 function App() {
   return (
-    <Routes>
+    <Suspense fallback={<RouteLoadingFallback />}>
+      <Routes>
       {/* Public Landing & Auth Routes */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -146,6 +172,30 @@ function App() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/government/notifications"
+        element={
+          <ProtectedRoute requiredRole="government">
+            <GovernmentNotifications />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/government/profile"
+        element={
+          <ProtectedRoute requiredRole="government">
+            <GovernmentProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/government/settings"
+        element={
+          <ProtectedRoute requiredRole="government">
+            <GovernmentSettings />
+          </ProtectedRoute>
+        }
+      />
 
       {import.meta.env.DEV && DevRobotPreview && (
         <Route
@@ -159,7 +209,8 @@ function App() {
       )}
 
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   )
 }
 

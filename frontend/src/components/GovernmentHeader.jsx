@@ -1,22 +1,58 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Bell, BellOff, Building2, Check, Menu } from 'lucide-react'
+import { getGovernmentProfile } from '../services/governmentProfileService'
 import {
-  MOCK_GOVERNMENT_NOTIFICATIONS,
-  MOCK_GOVERNMENT_OFFICIAL,
-} from '../data/governmentDashboardMock'
+  GOV_NOTIFICATIONS_EVENT,
+  getGovernmentNotifications,
+  getGovernmentUnreadNotificationCount,
+  getSafeGovernmentIssueRoute,
+  isGovernmentInAppNotificationsEnabled,
+  markAllGovernmentNotificationsRead,
+  markGovernmentNotificationRead,
+} from '../services/governmentNotificationsService'
 
 export function GovernmentHeader({
   onOpenSidebar,
-  official = MOCK_GOVERNMENT_OFFICIAL,
+  official,
+  inAppNotificationsEnabled,
 }) {
+  const navigate = useNavigate()
+  const activeOfficial = official || getGovernmentProfile()
   const [showNotifications, setShowNotifications] = useState(false)
-  const [notifications, setNotifications] = useState(
-    MOCK_GOVERNMENT_NOTIFICATIONS
+  const [notifications, setNotifications] = useState(() =>
+    getGovernmentNotifications()
   )
   const notificationRef = useRef(null)
   const bellButtonRef = useRef(null)
 
-  const unreadCount = notifications.length
+  const inAppEnabled =
+    typeof inAppNotificationsEnabled === 'boolean'
+      ? inAppNotificationsEnabled
+      : isGovernmentInAppNotificationsEnabled()
+  const rawUnreadCount = getGovernmentUnreadNotificationCount(notifications)
+  const unreadCount = inAppEnabled ? rawUnreadCount : 0
+
+  useEffect(() => {
+    function handleGovNotificationsUpdated(event) {
+      if (Array.isArray(event?.detail)) {
+        setNotifications(event.detail)
+      } else {
+        setNotifications(getGovernmentNotifications())
+      }
+    }
+
+    window.addEventListener(
+      GOV_NOTIFICATIONS_EVENT,
+      handleGovNotificationsUpdated
+    )
+    return () => {
+      window.removeEventListener(
+        GOV_NOTIFICATIONS_EVENT,
+        handleGovNotificationsUpdated
+      )
+    }
+  }, [])
 
   useEffect(() => {
     if (!showNotifications) return
@@ -61,7 +97,7 @@ export function GovernmentHeader({
           <span className="header-welcome-label">Welcome back</span>
           <span className="gov-municipality-chip">
             <Building2 size={13} aria-hidden="true" />
-            <span>{official.municipalityName}</span>
+            <span>{activeOfficial.municipalityName}</span>
           </span>
         </div>
       </div>
@@ -105,7 +141,9 @@ export function GovernmentHeader({
                     <button
                       type="button"
                       className="notification-clear-btn"
-                      onClick={() => setNotifications([])}
+                      onClick={() =>
+                        setNotifications(markAllGovernmentNotificationsRead())
+                      }
                     >
                       <Check size={12} aria-hidden="true" />
                       <span>Mark read</span>
@@ -114,34 +152,90 @@ export function GovernmentHeader({
                 </div>
               </div>
 
-              {unreadCount === 0 ? (
+              {!inAppEnabled ? (
+                <div className="notification-empty">
+                  <BellOff size={18} aria-hidden="true" />
+                  <p>In-app notifications are currently muted.</p>
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="notification-empty">
                   <BellOff size={18} aria-hidden="true" />
                   <p>You&apos;re all caught up — no unread notifications.</p>
                 </div>
               ) : (
                 <ul className="notification-list">
-                  {notifications.map((item) => (
-                    <li key={item.id}>
-                      <p>{item.text}</p>
-                      <span>{item.time}</span>
-                    </li>
-                  ))}
+                  {notifications.slice(0, 4).map((item) => {
+                    const targetRoute = getSafeGovernmentIssueRoute(
+                      item.issueId
+                    )
+                    return (
+                      <li
+                        key={item.id}
+                        className={item.read ? 'is-read' : 'is-unread'}
+                      >
+                        <button
+                          type="button"
+                          className="notification-popover-item-btn"
+                          onClick={() => {
+                            if (!item.read) {
+                              setNotifications(
+                                markGovernmentNotificationRead(item.id)
+                              )
+                            }
+                            setShowNotifications(false)
+                            if (targetRoute) {
+                              navigate(targetRoute)
+                            }
+                          }}
+                        >
+                          <div className="notification-popover-item-top">
+                            <strong>
+                              {item.issueId
+                                ? `Issue ${item.issueId}`
+                                : 'Municipal Update'}
+                            </strong>
+                            {!item.read && (
+                              <span
+                                className="notification-unread-dot"
+                                aria-label="Unread"
+                              />
+                            )}
+                          </div>
+                          <p>{item.text}</p>
+                          <span>{item.time}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
+
+              <div className="notification-popover-footer">
+                <Link
+                  to="/government/notifications"
+                  className="notification-view-all-link"
+                  onClick={() => setShowNotifications(false)}
+                >
+                  View all notifications
+                </Link>
+              </div>
             </div>
           )}
         </div>
 
-        <div className="header-profile">
+        <Link
+          to="/government/profile"
+          className="header-profile"
+          aria-label={`Open profile for ${activeOfficial.name}`}
+        >
           <span className="header-avatar" aria-hidden="true">
-            {official.initials}
+            {activeOfficial.initials}
           </span>
           <div className="header-user-info">
-            <span className="header-user-name">{official.name}</span>
-            <span className="header-user-role">{official.title}</span>
+            <span className="header-user-name">{activeOfficial.name}</span>
+            <span className="header-user-role">{activeOfficial.title}</span>
           </div>
-        </div>
+        </Link>
       </div>
     </header>
   )

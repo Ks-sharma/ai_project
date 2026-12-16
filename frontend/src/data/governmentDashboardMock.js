@@ -790,6 +790,38 @@ export function getDepartmentById(departmentId) {
   )
 }
 
+export function getOfficialsForDepartment(
+  departmentName,
+  issues = MOCK_GOVERNMENT_ISSUES
+) {
+  const normalizedDept = String(departmentName || '').trim()
+  if (!normalizedDept) return []
+
+  return MOCK_OFFICIAL_ASSIGNEES.filter(
+    (off) => off.department === normalizedDept
+  ).map((off) => {
+    const officialIssues = issues.filter(
+      (i) => i.assignedOfficial === off.name
+    )
+    const resolvedCount = officialIssues.filter(
+      (i) => i.status === 'resolved'
+    ).length
+    const activeCount = officialIssues.filter(
+      (i) =>
+        i.status !== 'resolved' &&
+        i.status !== 'rejected' &&
+        i.status !== 'withdrawn'
+    ).length
+
+    return {
+      ...off,
+      assignedCount: officialIssues.length,
+      activeCount,
+      resolvedCount,
+    }
+  })
+}
+
 export function getDepartmentDirectoryStats(issues = MOCK_GOVERNMENT_ISSUES) {
   return GOVERNMENT_DEPARTMENT_CATALOG.map((dept) => {
     const deptIssues = issues.filter((i) => i.department === dept.name)
@@ -799,6 +831,7 @@ export function getDepartmentDirectoryStats(issues = MOCK_GOVERNMENT_ISSUES) {
     const withdrawn = deptIssues.filter((i) => i.status === 'withdrawn').length
     const active = total - resolved - rejected - withdrawn
     const resolutionRate = total > 0 ? Math.round((resolved / total) * 100) : null
+    const officers = getOfficialsForDepartment(dept.name, issues)
 
     return {
       ...dept,
@@ -808,6 +841,7 @@ export function getDepartmentDirectoryStats(issues = MOCK_GOVERNMENT_ISSUES) {
       rejected,
       withdrawn,
       resolutionRate,
+      officers,
     }
   })
 }

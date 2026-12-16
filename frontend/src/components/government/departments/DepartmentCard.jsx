@@ -7,6 +7,7 @@ import {
   Trash2,
   Trees,
   Building2,
+  UserCheck,
 } from 'lucide-react'
 
 const DEPT_ICONS = {
@@ -80,6 +81,17 @@ export function DepartmentCard({ department }) {
             }}
           />
         </div>
+      </div>
+
+      <div className="dept-dir-roster-line">
+        <UserCheck size={14} aria-hidden="true" />
+        <span>
+          {Array.isArray(department.officers) && department.officers.length > 0
+            ? `${department.officers.length} Roster ${
+                department.officers.length === 1 ? 'Officer' : 'Officers'
+              }: ${department.officers.map((off) => off.name).join(', ')}`
+            : 'No department-assigned officer in demo roster'}
+        </span>
       </div>
 
       <Link
