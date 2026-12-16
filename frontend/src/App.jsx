@@ -11,6 +11,7 @@ import { IssueDetails } from './pages/IssueDetails'
 import { ReportIssue } from './pages/ReportIssue'
 import { CitizenProfile } from './pages/CitizenProfile'
 import { CitizenSettings } from './pages/CitizenSettings'
+import { CitizenNotifications } from './pages/CitizenNotifications'
 import { GovernmentDashboard } from './pages/GovernmentDashboard'
 import { GovernmentIssues } from './pages/GovernmentIssues'
 import { GovernmentIssueDetails } from './pages/GovernmentIssueDetails'
@@ -84,6 +85,14 @@ function App() {
         element={
           <ProtectedRoute requiredRole="citizen">
             <CitizenSettings />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute requiredRole="citizen">
+            <CitizenNotifications />
           </ProtectedRoute>
         }
       />

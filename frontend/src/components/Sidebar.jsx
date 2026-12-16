@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   FileText,
   PlusCircle,
+  Bell,
   User,
   Settings,
   LogOut,
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/issues', label: 'Issues', icon: FileText },
   { to: '/report', label: 'Report an Issue', icon: PlusCircle },
+  { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profile', icon: User },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]

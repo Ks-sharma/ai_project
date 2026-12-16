@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Bell, BellOff, Check, Menu } from 'lucide-react'
-import { MOCK_NOTIFICATIONS } from '../data/citizenDashboardMock'
+import {
+  CITIZEN_NOTIFICATIONS_EVENT,
+  getCitizenNotifications,
+  getSafeCitizenIssueRoute,
+  getUnreadNotificationCount,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from '../services/citizenNotificationsService'
 import { getCitizenProfile } from '../services/citizenProfileService'
 
 export function Header({
@@ -9,13 +16,38 @@ export function Header({
   user,
   inAppNotificationsEnabled = true,
 }) {
+  const navigate = useNavigate()
   const activeUser = user || getCitizenProfile()
   const [showNotifications, setShowNotifications] = useState(false)
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS)
+  const [notifications, setNotifications] = useState(() =>
+    getCitizenNotifications()
+  )
   const notificationRef = useRef(null)
   const bellButtonRef = useRef(null)
 
-  const unreadCount = inAppNotificationsEnabled ? notifications.length : 0
+  const rawUnreadCount = getUnreadNotificationCount(notifications)
+  const unreadCount = inAppNotificationsEnabled ? rawUnreadCount : 0
+
+  useEffect(() => {
+    function handleNotificationsUpdated(event) {
+      if (Array.isArray(event?.detail)) {
+        setNotifications(event.detail)
+      } else {
+        setNotifications(getCitizenNotifications())
+      }
+    }
+
+    window.addEventListener(
+      CITIZEN_NOTIFICATIONS_EVENT,
+      handleNotificationsUpdated
+    )
+    return () => {
+      window.removeEventListener(
+        CITIZEN_NOTIFICATIONS_EVENT,
+        handleNotificationsUpdated
+      )
+    }
+  }, [])
 
   useEffect(() => {
     if (!showNotifications) return
@@ -101,7 +133,7 @@ export function Header({
                     <button
                       type="button"
                       className="notification-clear-btn"
-                      onClick={() => setNotifications([])}
+                      onClick={() => setNotifications(markAllNotificationsAsRead())}
                     >
                       <Check size={12} aria-hidden="true" />
                       <span>Mark read</span>
@@ -115,26 +147,68 @@ export function Header({
                   <BellOff size={18} aria-hidden="true" />
                   <p>
                     In-app notifications are muted.{' '}
-                    <Link to="/settings" onClick={() => setShowNotifications(false)}>
+                    <Link
+                      to="/settings"
+                      onClick={() => setShowNotifications(false)}
+                    >
                       Manage in Settings
                     </Link>
                   </p>
                 </div>
-              ) : unreadCount === 0 ? (
+              ) : notifications.length === 0 ? (
                 <div className="notification-empty">
                   <BellOff size={18} aria-hidden="true" />
                   <p>You&apos;re all caught up — no unread notifications.</p>
                 </div>
               ) : (
                 <ul className="notification-list">
-                  {notifications.map((item) => (
-                    <li key={item.id}>
-                      <p>{item.text}</p>
-                      <span>{item.time}</span>
-                    </li>
-                  ))}
+                  {notifications.slice(0, 4).map((item) => {
+                    const targetRoute = getSafeCitizenIssueRoute(item.issueId)
+                    return (
+                      <li
+                        key={item.id}
+                        className={item.read ? 'is-read' : 'is-unread'}
+                      >
+                        <button
+                          type="button"
+                          className="notification-popover-item-btn"
+                          onClick={() => {
+                            if (!item.read) {
+                              setNotifications(markNotificationAsRead(item.id))
+                            }
+                            setShowNotifications(false)
+                            if (targetRoute) {
+                              navigate(targetRoute)
+                            }
+                          }}
+                        >
+                          <div className="notification-popover-item-top">
+                            <strong>{item.title}</strong>
+                            {!item.read && (
+                              <span
+                                className="notification-unread-dot"
+                                aria-label="Unread"
+                              />
+                            )}
+                          </div>
+                          <p>{item.message}</p>
+                          <span>{item.time}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
+
+              <div className="notification-popover-footer">
+                <Link
+                  to="/notifications"
+                  className="notification-view-all-link"
+                  onClick={() => setShowNotifications(false)}
+                >
+                  View all notifications
+                </Link>
+              </div>
             </div>
           )}
         </div>
