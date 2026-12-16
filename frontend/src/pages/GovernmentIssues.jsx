@@ -20,6 +20,7 @@ import {
 import { GovernmentLayout } from '../components/GovernmentLayout'
 import {
   GOV_PRIORITY_META,
+  GOV_STATUS_FILTER_OPTIONS,
   GOV_STATUS_META,
   MOCK_GOVERNMENT_OFFICIAL,
   MOCK_MUNICIPALITY,
@@ -303,9 +304,9 @@ export function GovernmentIssues() {
                   }
                 >
                   <option value="all">All Statuses</option>
-                  {filterOptions.statuses.map((st) => (
-                    <option key={st} value={st}>
-                      {GOV_STATUS_META[st]?.label || st}
+                  {GOV_STATUS_FILTER_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
                     </option>
                   ))}
                 </select>

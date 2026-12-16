@@ -541,7 +541,8 @@ export function getDepartmentWorkload(issues = MOCK_GOVERNMENT_ISSUES) {
     const deptIssues = issues.filter((i) => i.department === dept)
     const total = deptIssues.length
     const resolved = deptIssues.filter((i) => i.status === 'resolved').length
-    const active = total - resolved
+    const rejected = deptIssues.filter((i) => i.status === 'rejected').length
+    const active = total - resolved - rejected
     const resolutionRate = total > 0 ? Math.round((resolved / total) * 100) : 0
 
     return {
@@ -549,6 +550,7 @@ export function getDepartmentWorkload(issues = MOCK_GOVERNMENT_ISSUES) {
       total,
       active,
       resolved,
+      rejected,
       resolutionRate,
     }
   })
@@ -560,12 +562,75 @@ export function getAttentionIssues(issues = MOCK_GOVERNMENT_ISSUES) {
     .filter(
       (i) =>
         i.status !== 'resolved' &&
+        i.status !== 'rejected' &&
         (i.priority === 'critical' || i.priority === 'high' || i.overdue)
     )
     .sort(
       (a, b) =>
         (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9)
     )
+}
+
+export const GOV_STATUS_FILTER_OPTIONS = [
+  { value: 'awaiting_review', label: 'Awaiting Review' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'resolved', label: 'Resolved' },
+  { value: 'rejected', label: 'Rejected' },
+]
+
+const STATUS_GROUP_MAP = {
+  awaiting_review: new Set(['awaiting_review', 'reported', 'under_review']),
+  in_progress: new Set(['in_progress', 'assigned']),
+  resolved: new Set(['resolved']),
+  rejected: new Set(['rejected']),
+}
+
+function parseOfficialActivityTime(act) {
+  if (typeof act?.createdAtMs === 'number' && Number.isFinite(act.createdAtMs)) {
+    return act.createdAtMs
+  }
+  const raw = String(act?.timestamp || act?.date || '').trim()
+  if (!raw) return null
+  const normalized = raw.replace(/\s*·\s*/g, ' ')
+  const parsed = Date.parse(normalized)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+export function getRecentOfficialActivity(
+  issues = MOCK_GOVERNMENT_ISSUES,
+  limit = 6
+) {
+  const collected = []
+
+  issues.forEach((issue, issueIdx) => {
+    if (!Array.isArray(issue?.activities)) return
+    issue.activities.forEach((act, actIdx) => {
+      if (!act || typeof act !== 'object') return
+      collected.push({
+        id: act.id || `${issue.id}-act-${actIdx}`,
+        trackingId: issue.id,
+        action: act.eventType || act.action || 'Activity update',
+        official: act.official || '',
+        department: act.department || issue.department || '',
+        detail: act.remarks ?? act.remark ?? '',
+        timestamp: act.timestamp || act.date || '',
+        _ts: parseOfficialActivityTime(act),
+        _order: issueIdx * 1000 + actIdx,
+      })
+    })
+  })
+
+  collected.sort((a, b) => {
+    if (a._ts !== null && b._ts !== null) {
+      if (b._ts !== a._ts) return b._ts - a._ts
+      return b._order - a._order
+    }
+    if (a._ts !== null) return -1
+    if (b._ts !== null) return 1
+    return a._order - b._order
+  })
+
+  return collected.slice(0, limit).map(({ _ts, _order, ...rest }) => rest)
 }
 
 const PRIORITY_RANK = {
@@ -628,7 +693,11 @@ export function filterAndSortGovernmentIssues(
       issue.id.toLowerCase().includes(query) ||
       (issue.description && issue.description.toLowerCase().includes(query))
 
-    const matchesStatus = status === 'all' || issue.status === status
+    const matchesStatus =
+      status === 'all' ||
+      (STATUS_GROUP_MAP[status]
+        ? STATUS_GROUP_MAP[status].has(issue.status)
+        : issue.status === status)
     const matchesPriority = priority === 'all' || issue.priority === priority
     const matchesCategory = category === 'all' || issue.category === category
     const matchesWard = ward === 'all' || issue.ward === ward

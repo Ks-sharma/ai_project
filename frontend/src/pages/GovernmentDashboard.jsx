@@ -29,14 +29,14 @@ import {
   GOV_PRIORITY_META,
   GOV_STATUS_META,
   MOCK_GOVERNMENT_OFFICIAL,
-  MOCK_ISSUE_TREND,
   MOCK_MUNICIPALITY,
-  MOCK_OFFICIAL_ACTIVITY,
   getAttentionIssues,
   getDepartmentWorkload,
   getGovernmentKpiStats,
+  getRecentOfficialActivity,
   getWardDistribution,
 } from '../data/governmentDashboardMock'
+import { computeIssueTrendSeries } from '../utils/governmentAnalytics'
 import { getDemoGovernmentIssues } from '../services/governmentIssueService'
 
 const KPI_ICONS = {
@@ -61,6 +61,8 @@ export function GovernmentDashboard() {
   const wardDistribution = getWardDistribution(issues)
   const departmentWorkload = getDepartmentWorkload(issues)
   const attentionIssues = getAttentionIssues(issues)
+  const trendResult = computeIssueTrendSeries(issues, 'all')
+  const recentOfficialActivity = getRecentOfficialActivity(issues, 6)
   const maxWardCount = Math.max(...wardDistribution.map((w) => w.count), 1)
 
   return (
@@ -125,56 +127,69 @@ export function GovernmentDashboard() {
             <div className="gov-panel-header">
               <div>
                 <h2 id="issue-trend-heading">Issue Trend</h2>
-                <p>Monthly issues received vs. resolved (illustrative data)</p>
+                <p>
+                  Monthly issues reported vs. resolved from current municipal
+                  records
+                </p>
               </div>
               <span className="gov-panel-icon" aria-hidden="true">
                 <TrendingUp size={18} />
               </span>
             </div>
 
-            <div className="gov-chart-wrap">
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart
-                  data={MOCK_ISSUE_TREND}
-                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis
-                    dataKey="period"
-                    tick={{ fill: '#5d6e7f', fontSize: 12 }}
-                    axisLine={{ stroke: '#cbd5e1' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: '#5d6e7f', fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 10,
-                      border: '1px solid #e2e8f0',
-                      fontSize: 12,
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-                  <Bar
-                    dataKey="received"
-                    name="Issues Received"
-                    fill="#122b45"
-                    radius={[4, 4, 0, 0]}
-                    barSize={18}
-                  />
-                  <Bar
-                    dataKey="resolved"
-                    name="Issues Resolved"
-                    fill="#159e96"
-                    radius={[4, 4, 0, 0]}
-                    barSize={18}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {trendResult.series.length === 0 ? (
+              <div className="details-empty-inline">
+                <TrendingUp size={18} aria-hidden="true" />
+                <span>
+                  No dated issue records are available to plot a trend yet.
+                </span>
+              </div>
+            ) : (
+              <div className="gov-chart-wrap">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart
+                    data={trendResult.series}
+                    margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fill: '#5d6e7f', fontSize: 12 }}
+                      axisLine={{ stroke: '#cbd5e1' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fill: '#5d6e7f', fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: '1px solid #e2e8f0',
+                        fontSize: 12,
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+                    <Bar
+                      dataKey="reported"
+                      name="Issues Received"
+                      fill="#122b45"
+                      radius={[4, 4, 0, 0]}
+                      barSize={18}
+                    />
+                    <Bar
+                      dataKey="resolved"
+                      name="Issues Resolved"
+                      fill="#159e96"
+                      radius={[4, 4, 0, 0]}
+                      barSize={18}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </section>
 
           <section
@@ -423,30 +438,40 @@ export function GovernmentDashboard() {
               </div>
             </div>
 
-            <ul className="gov-activity-list">
-              {MOCK_OFFICIAL_ACTIVITY.map((act) => {
-                const ActIcon = getActivityIcon(act.action)
-                return (
-                  <li key={act.id} className="gov-activity-item">
-                    <span className="gov-activity-icon" aria-hidden="true">
-                      <ActIcon size={15} />
-                    </span>
-                    <div className="gov-activity-body">
-                      <div className="gov-activity-top">
-                        <strong>
-                          {act.action} · {act.trackingId}
-                        </strong>
-                        <span>{act.timestamp}</span>
-                      </div>
-                      <span className="gov-activity-meta">
-                        {act.official} · {act.department}
+            {recentOfficialActivity.length === 0 ? (
+              <div className="details-empty-inline">
+                <RefreshCw size={18} aria-hidden="true" />
+                <span>No official activity events recorded yet.</span>
+              </div>
+            ) : (
+              <ul className="gov-activity-list">
+                {recentOfficialActivity.map((act) => {
+                  const ActIcon = getActivityIcon(act.action)
+                  const actorMeta = [act.official, act.department]
+                    .filter(Boolean)
+                    .join(' · ')
+                  return (
+                    <li key={act.id} className="gov-activity-item">
+                      <span className="gov-activity-icon" aria-hidden="true">
+                        <ActIcon size={15} />
                       </span>
-                      <p>{act.detail}</p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+                      <div className="gov-activity-body">
+                        <div className="gov-activity-top">
+                          <strong>
+                            {act.action} · {act.trackingId}
+                          </strong>
+                          {act.timestamp && <span>{act.timestamp}</span>}
+                        </div>
+                        {actorMeta && (
+                          <span className="gov-activity-meta">{actorMeta}</span>
+                        )}
+                        {act.detail && <p>{act.detail}</p>}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </section>
         </div>
       </div>

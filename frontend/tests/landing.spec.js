@@ -176,7 +176,9 @@ test.describe('CivicLens Landing Page — Visual, Network & Interaction QA', () 
       .click()
     await expect(page).toHaveURL(/\/login\?role=government/)
     await expect(
-      page.getByRole('button', { name: /Government Official/i })
+      page
+        .locator('.role-selector')
+        .getByRole('button', { name: /^Government Official$/i })
     ).toHaveAttribute('aria-pressed', 'true')
 
     await page.goto('/')
@@ -186,7 +188,9 @@ test.describe('CivicLens Landing Page — Visual, Network & Interaction QA', () 
       .click()
     await expect(page).toHaveURL(/\/login\?role=citizen/)
     await expect(
-      page.getByRole('button', { name: /^Citizen$/i })
+      page
+        .locator('.role-selector')
+        .getByRole('button', { name: /^Citizen$/i })
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
