@@ -18,6 +18,7 @@ import { IssueEvidence } from '../components/government/IssueEvidence'
 import { IssueLocation } from '../components/government/IssueLocation'
 import { IssueTriagePanel } from '../components/government/IssueTriagePanel'
 import { IssueActivityTimeline } from '../components/government/IssueActivityTimeline'
+import { WithdrawalReviewCard } from '../components/government/WithdrawalReviewCard'
 import {
   GOV_PRIORITY_META,
   GOV_STATUS_META,
@@ -227,11 +228,15 @@ export function GovernmentIssueDetails() {
                 <IssueActivityTimeline activities={issue.activities} />
               </div>
 
-              {/* Right Column: Interactive Triage Panel */}
+              {/* Right Column: Withdrawal Review (if requested) + Interactive Triage Panel */}
               <aside
                 className="gov-triage-side"
                 aria-label="Official triage controls"
               >
+                <WithdrawalReviewCard
+                  issue={issue}
+                  onIssueUpdated={(updated) => setIssue(updated)}
+                />
                 <IssueTriagePanel
                   key={`${issue.id}-${issue.lastUpdatedAt || issue.status}`}
                   issue={issue}

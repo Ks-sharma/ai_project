@@ -70,6 +70,10 @@ export const GOV_STATUS_META = {
     label: 'Rejected',
     className: 'status-rejected',
   },
+  withdrawn: {
+    label: 'Withdrawn',
+    className: 'status-rejected',
+  },
 }
 
 /**
@@ -477,6 +481,8 @@ export function getGovernmentKpiStats(issues = MOCK_GOVERNMENT_ISSUES) {
   ).length
   const resolved = issues.filter((i) => i.status === 'resolved').length
   const rejected = issues.filter((i) => i.status === 'rejected').length
+  const withdrawn = issues.filter((i) => i.status === 'withdrawn').length
+  const closedNonResolved = rejected + withdrawn
 
   const cards = [
     {
@@ -484,8 +490,13 @@ export function getGovernmentKpiStats(issues = MOCK_GOVERNMENT_ISSUES) {
       label: 'Total Issues',
       value: issues.length,
       caption:
-        rejected > 0
-          ? `${issues.length - rejected} open/resolved · ${rejected} rejected`
+        closedNonResolved > 0
+          ? `${issues.length - closedNonResolved} open/resolved · ${[
+              rejected > 0 ? `${rejected} rejected` : '',
+              withdrawn > 0 ? `${withdrawn} withdrawn` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}`
           : 'Across all municipality wards',
       tone: 'navy',
     },
@@ -522,6 +533,16 @@ export function getGovernmentKpiStats(issues = MOCK_GOVERNMENT_ISSUES) {
     })
   }
 
+  if (withdrawn > 0) {
+    cards.push({
+      id: 'withdrawn',
+      label: 'Withdrawn',
+      value: withdrawn,
+      caption: 'Closed at citizen request',
+      tone: 'muted',
+    })
+  }
+
   return cards
 }
 
@@ -542,7 +563,8 @@ export function getDepartmentWorkload(issues = MOCK_GOVERNMENT_ISSUES) {
     const total = deptIssues.length
     const resolved = deptIssues.filter((i) => i.status === 'resolved').length
     const rejected = deptIssues.filter((i) => i.status === 'rejected').length
-    const active = total - resolved - rejected
+    const withdrawn = deptIssues.filter((i) => i.status === 'withdrawn').length
+    const active = total - resolved - rejected - withdrawn
     const resolutionRate = total > 0 ? Math.round((resolved / total) * 100) : 0
 
     return {
@@ -551,6 +573,7 @@ export function getDepartmentWorkload(issues = MOCK_GOVERNMENT_ISSUES) {
       active,
       resolved,
       rejected,
+      withdrawn,
       resolutionRate,
     }
   })
@@ -563,6 +586,7 @@ export function getAttentionIssues(issues = MOCK_GOVERNMENT_ISSUES) {
       (i) =>
         i.status !== 'resolved' &&
         i.status !== 'rejected' &&
+        i.status !== 'withdrawn' &&
         (i.priority === 'critical' || i.priority === 'high' || i.overdue)
     )
     .sort(
@@ -576,6 +600,7 @@ export const GOV_STATUS_FILTER_OPTIONS = [
   { value: 'in_progress', label: 'In Progress' },
   { value: 'resolved', label: 'Resolved' },
   { value: 'rejected', label: 'Rejected' },
+  { value: 'withdrawn', label: 'Withdrawn' },
 ]
 
 const STATUS_GROUP_MAP = {
@@ -583,6 +608,7 @@ const STATUS_GROUP_MAP = {
   in_progress: new Set(['in_progress', 'assigned']),
   resolved: new Set(['resolved']),
   rejected: new Set(['rejected']),
+  withdrawn: new Set(['withdrawn']),
 }
 
 function parseOfficialActivityTime(act) {
@@ -641,7 +667,9 @@ const PRIORITY_RANK = {
 }
 
 export function getAllIssuesSummaryCards(issues = MOCK_GOVERNMENT_ISSUES) {
-  const kpis = getGovernmentKpiStats(issues).filter((c) => c.id !== 'rejected')
+  const kpis = getGovernmentKpiStats(issues).filter(
+    (c) => c.id !== 'rejected' && c.id !== 'withdrawn'
+  )
   const highCriticalCount = issues.filter(
     (i) => i.priority === 'high' || i.priority === 'critical'
   ).length
@@ -768,7 +796,8 @@ export function getDepartmentDirectoryStats(issues = MOCK_GOVERNMENT_ISSUES) {
     const total = deptIssues.length
     const resolved = deptIssues.filter((i) => i.status === 'resolved').length
     const rejected = deptIssues.filter((i) => i.status === 'rejected').length
-    const active = total - resolved - rejected
+    const withdrawn = deptIssues.filter((i) => i.status === 'withdrawn').length
+    const active = total - resolved - rejected - withdrawn
     const resolutionRate = total > 0 ? Math.round((resolved / total) * 100) : null
 
     return {
@@ -777,6 +806,7 @@ export function getDepartmentDirectoryStats(issues = MOCK_GOVERNMENT_ISSUES) {
       active,
       resolved,
       rejected,
+      withdrawn,
       resolutionRate,
     }
   })

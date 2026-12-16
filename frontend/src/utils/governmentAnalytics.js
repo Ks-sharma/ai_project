@@ -119,6 +119,7 @@ export function computeAnalyticsKpis(issues = []) {
   let inProgress = 0
   let resolved = 0
   let rejected = 0
+  let withdrawn = 0
   let highCritical = 0
   let overdue = 0
 
@@ -138,6 +139,8 @@ export function computeAnalyticsKpis(issues = []) {
       resolved += 1
     } else if (issue.status === 'rejected') {
       rejected += 1
+    } else if (issue.status === 'withdrawn') {
+      withdrawn += 1
     }
 
     if (issue.priority === 'high' || issue.priority === 'critical') {
@@ -147,7 +150,8 @@ export function computeAnalyticsKpis(issues = []) {
     if (
       issue.overdue &&
       issue.status !== 'resolved' &&
-      issue.status !== 'rejected'
+      issue.status !== 'rejected' &&
+      issue.status !== 'withdrawn'
     ) {
       overdue += 1
     }
@@ -162,6 +166,7 @@ export function computeAnalyticsKpis(issues = []) {
     inProgress,
     resolved,
     rejected,
+    withdrawn,
     highCritical,
     overdue,
     resolutionRate,
@@ -305,7 +310,7 @@ export function computeWardAnalytics(issues = []) {
     entry.total += 1
     if (issue.status === 'resolved') {
       entry.resolved += 1
-    } else if (issue.status === 'rejected') {
+    } else if (issue.status === 'rejected' || issue.status === 'withdrawn') {
       entry.rejected += 1
     } else {
       entry.pending += 1
@@ -344,7 +349,7 @@ export function computeDepartmentAnalytics(issues = []) {
     entry.total += 1
     if (issue.status === 'resolved') {
       entry.resolved += 1
-    } else if (issue.status === 'rejected') {
+    } else if (issue.status === 'rejected' || issue.status === 'withdrawn') {
       entry.rejected += 1
     } else {
       entry.unresolved += 1
@@ -401,7 +406,10 @@ export function computePriorityDistribution(issues = []) {
 
 export function computeOverdueSummary(issues = []) {
   const activeIssues = issues.filter(
-    (i) => i.status !== 'resolved' && i.status !== 'rejected'
+    (i) =>
+      i.status !== 'resolved' &&
+      i.status !== 'rejected' &&
+      i.status !== 'withdrawn'
   )
   const overdueCount = activeIssues.filter((i) => Boolean(i.overdue)).length
 

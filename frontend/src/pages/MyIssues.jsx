@@ -32,6 +32,7 @@ const VALID_STATUSES = new Set([
   'in_progress',
   'resolved',
   'rejected',
+  'withdrawn',
 ])
 
 export function MyIssues() {
@@ -78,6 +79,7 @@ export function MyIssues() {
       },
       { value: 'resolved', label: 'Resolved', count: summaryCounts.resolved },
       { value: 'rejected', label: 'Rejected', count: summaryCounts.rejected },
+      { value: 'withdrawn', label: 'Withdrawn', count: summaryCounts.withdrawn },
     ],
     [summaryCounts]
   )

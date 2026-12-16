@@ -330,8 +330,14 @@ export async function requestIssueWithdrawal(issueId, reason) {
     throw new Error('Issue could not be found.')
   }
 
-  if (target.status === 'resolved' || target.status === 'rejected') {
-    throw new Error('Resolved or rejected reports cannot be withdrawn.')
+  if (
+    target.status === 'resolved' ||
+    target.status === 'rejected' ||
+    target.status === 'withdrawn'
+  ) {
+    throw new Error(
+      'Resolved, rejected, or withdrawn reports cannot be withdrawn.'
+    )
   }
   if (target.withdrawalRequest) {
     throw new Error(

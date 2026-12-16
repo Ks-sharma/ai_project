@@ -11,7 +11,9 @@ export function CitizenWithdrawalCard({
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const isClosedOutcome = status === 'resolved' || status === 'rejected'
+  const isClosedOutcome =
+    status === 'resolved' || status === 'rejected' || status === 'withdrawn'
+  const withdrawalStatus = withdrawalRequest?.status || ''
 
   async function handleConfirm(event) {
     event.preventDefault()
@@ -44,12 +46,71 @@ export function CitizenWithdrawalCard({
         <h2 id="withdrawal-heading">Withdrawal Request</h2>
       </div>
 
-      {isClosedOutcome ? (
+      {withdrawalStatus === 'approved' ? (
+        <div className="citizen-withdrawal-approved" role="status">
+          <div className="citizen-withdrawal-badge-row">
+            <CheckCircle2 size={16} aria-hidden="true" />
+            <strong>Withdrawal Approved</strong>
+          </div>
+          <p className="citizen-withdrawal-reason">
+            <strong>Your Reason:</strong> {withdrawalRequest.reason}
+          </p>
+          {withdrawalRequest.reviewedBy && (
+            <span className="citizen-withdrawal-time">
+              Approved by {withdrawalRequest.reviewedBy}
+              {withdrawalRequest.reviewedAt
+                ? ` on ${withdrawalRequest.reviewedAt}`
+                : ''}
+            </span>
+          )}
+          {withdrawalRequest.reviewRemarks && (
+            <p className="citizen-withdrawal-reason">
+              <strong>Reviewer Remarks:</strong>{' '}
+              {withdrawalRequest.reviewRemarks}
+            </p>
+          )}
+          <p className="citizen-withdrawal-disclaimer">
+            This report has been closed as Withdrawn at your request.
+          </p>
+        </div>
+      ) : withdrawalStatus === 'rejected' ? (
+        <div className="citizen-withdrawal-declined" role="status">
+          <div className="citizen-withdrawal-badge-row">
+            <XCircle size={16} aria-hidden="true" />
+            <strong>Withdrawal Request Declined</strong>
+          </div>
+          <p className="citizen-withdrawal-reason">
+            <strong>Your Reason:</strong> {withdrawalRequest.reason}
+          </p>
+          {withdrawalRequest.reviewedBy && (
+            <span className="citizen-withdrawal-time">
+              Reviewed by {withdrawalRequest.reviewedBy}
+              {withdrawalRequest.reviewedAt
+                ? ` on ${withdrawalRequest.reviewedAt}`
+                : ''}
+            </span>
+          )}
+          {withdrawalRequest.reviewRemarks && (
+            <p className="citizen-withdrawal-reason">
+              <strong>Decline Reason:</strong> {withdrawalRequest.reviewRemarks}
+            </p>
+          )}
+          <p className="citizen-withdrawal-disclaimer">
+            Your withdrawal request was declined, so the original municipal
+            workflow continues for this issue.
+          </p>
+        </div>
+      ) : isClosedOutcome ? (
         <div className="citizen-withdrawal-locked">
           <XCircle size={16} aria-hidden="true" />
           <span>
             Withdrawal is not available for{' '}
-            {status === 'resolved' ? 'resolved' : 'rejected'} reports.
+            {status === 'resolved'
+              ? 'resolved'
+              : status === 'withdrawn'
+                ? 'withdrawn'
+                : 'rejected'}{' '}
+            reports.
           </span>
         </div>
       ) : withdrawalRequest ? (

@@ -1883,3 +1883,139 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* GOVERNMENT WITHDRAWAL REVIEW CARD */
+
+.gov-withdrawal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gov-withdrawal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gov-withdrawal-header h2 {
+  margin: 4px 0 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #13283f;
+}
+
+.gov-withdrawal-citizen-box {
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gov-withdrawal-reason {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+
+.gov-withdrawal-meta {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.gov-withdrawal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gov-withdrawal-confirm {
+  padding: 12px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gov-withdrawal-confirm-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #78350f;
+  line-height: 1.45;
+}
+
+.gov-withdrawal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gov-withdrawal-reject-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.gov-withdrawal-reject-btn:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+.gov-withdrawal-reject-btn:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+}
+
+.gov-withdrawal-reject-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gov-withdrawal-decision-summary {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+  display: grid;
+  gap: 8px;
+}
+
+.gov-withdrawal-decision-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gov-withdrawal-decision-summary dt {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.gov-withdrawal-decision-summary dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #13283f;
+}

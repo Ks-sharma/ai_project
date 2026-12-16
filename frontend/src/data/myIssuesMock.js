@@ -46,6 +46,12 @@ export const ISSUE_STATUS_META = {
     description:
       'Closed during review because this request falls outside municipal scope.',
   },
+  withdrawn: {
+    label: 'Withdrawn',
+    className: 'status-rejected',
+    description:
+      'Closed at the citizen’s request after municipal withdrawal approval.',
+  },
 }
 
 export const MOCK_MY_ISSUES = [
@@ -358,6 +364,30 @@ export function getIssueTimeline(issue) {
     return issue.timeline
   }
 
+  if (issue.status === 'withdrawn') {
+    return [
+      {
+        stage: 'Reported',
+        date: issue.submittedAt,
+        note: 'Issue logged in CivicLens.',
+        state: 'completed',
+        completed: true,
+      },
+      {
+        stage: 'Withdrawn',
+        date:
+          issue.withdrawalRequest?.reviewedAt ||
+          issue.lastUpdated ||
+          'Closed',
+        note:
+          issue.withdrawalRequest?.reviewRemarks ||
+          'Withdrawal request approved by municipal reviewer.',
+        state: 'rejected',
+        completed: true,
+      },
+    ]
+  }
+
   if (issue.status === 'rejected') {
     const rejectionRemark =
       issue.activities?.[0]?.remark ||
@@ -476,6 +506,7 @@ export function getIssueSummaryCounts(issues = MOCK_MY_ISSUES) {
   ).length
   const resolved = issues.filter((i) => i.status === 'resolved').length
   const rejected = issues.filter((i) => i.status === 'rejected').length
+  const withdrawn = issues.filter((i) => i.status === 'withdrawn').length
 
   return {
     total: issues.length,
@@ -483,6 +514,7 @@ export function getIssueSummaryCounts(issues = MOCK_MY_ISSUES) {
     inProgress,
     resolved,
     rejected,
+    withdrawn,
   }
 }
 
@@ -494,8 +526,13 @@ export function getDashboardStats(issues = MOCK_MY_ISSUES) {
       label: 'Total Reports',
       value: counts.total,
       caption:
-        counts.rejected > 0
-          ? `Includes ${counts.rejected} closed/rejected`
+        counts.rejected > 0 || counts.withdrawn > 0
+          ? `Includes ${[
+              counts.rejected > 0 ? `${counts.rejected} rejected` : '',
+              counts.withdrawn > 0 ? `${counts.withdrawn} withdrawn` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}`
           : 'All submitted reports',
       tone: 'navy',
       route: '/issues',

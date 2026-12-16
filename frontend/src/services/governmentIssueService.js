@@ -3,7 +3,10 @@ import {
   GOVERNMENT_DEPARTMENTS,
   MOCK_GOVERNMENT_OFFICIAL,
 } from '../data/governmentDashboardMock'
-import { validateTriageForm } from '../utils/governmentIssueWorkflow'
+import {
+  TERMINAL_STATUSES,
+  validateTriageForm,
+} from '../utils/governmentIssueWorkflow'
 import {
   cloneCanonicalIssue,
   formatDemoDateTime,
@@ -230,6 +233,106 @@ export async function saveGovernmentIssueTriage(
     throw new Error(
       err.response?.data?.detail || 'Unable to save triage changes.'
     )
+  }
+}
+
+export async function reviewWithdrawalRequest(
+  issueId,
+  { decision, remarks = '' },
+  actor = MOCK_GOVERNMENT_OFFICIAL
+) {
+  if (decision !== 'approved' && decision !== 'rejected') {
+    throw new Error('Invalid withdrawal review decision.')
+  }
+
+  const trimmedRemarks = typeof remarks === 'string' ? remarks.trim() : ''
+  if (decision === 'rejected' && !trimmedRemarks) {
+    throw new Error(
+      'Please provide a reason when rejecting a withdrawal request.'
+    )
+  }
+
+  if (!isDemoModeActive()) {
+    const error = new Error(
+      'Withdrawal review requires backend API integration, which is not connected yet.'
+    )
+    error.code = 'BACKEND_NOT_CONFIGURED'
+    throw error
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 300))
+
+  const existing = getCanonicalGovernmentIssues().find(
+    (item) => item.id.toLowerCase() === String(issueId).toLowerCase()
+  )
+
+  if (!existing) {
+    throw new Error(`Issue ${issueId} was not found.`)
+  }
+
+  if (!existing.withdrawalRequest) {
+    throw new Error('No withdrawal request exists for this issue.')
+  }
+
+  if (existing.withdrawalRequest.status !== 'pending_demo_review') {
+    throw new Error('This withdrawal request has already been reviewed.')
+  }
+
+  if (TERMINAL_STATUSES.has(existing.status)) {
+    throw new Error(
+      'Cannot review a withdrawal request for a closed or terminal issue.'
+    )
+  }
+
+  const timestamp = formatDemoDateTime()
+  const nowMs = Date.now()
+  const nextStatus = decision === 'approved' ? 'withdrawn' : existing.status
+
+  const updatedWithdrawalRequest = {
+    ...existing.withdrawalRequest,
+    status: decision,
+    reviewedBy: actor.name,
+    reviewedAt: timestamp,
+    reviewRemarks: trimmedRemarks,
+  }
+
+  const reviewEvent = {
+    id: `act-${nowMs}-wd-review`,
+    createdAtMs: nowMs,
+    eventType:
+      decision === 'approved'
+        ? 'Withdrawal approved (Demo)'
+        : 'Withdrawal request declined (Demo)',
+    previousStatus: existing.status,
+    newStatus: nextStatus,
+    official: actor.name,
+    department: existing.department || actor.department,
+    remarks:
+      trimmedRemarks ||
+      (decision === 'approved'
+        ? 'Citizen withdrawal request approved; issue closed as withdrawn.'
+        : ''),
+    timestamp,
+  }
+
+  const updatedIssue = {
+    ...existing,
+    status: nextStatus,
+    lastUpdated: timestamp,
+    lastUpdatedAt: timestamp,
+    timeline: undefined,
+    withdrawalRequest: updatedWithdrawalRequest,
+    activities: sortActivitiesChronologically([
+      ...(existing.activities || []),
+      reviewEvent,
+    ]),
+  }
+
+  const saved = upsertCanonicalDemoIssue(updatedIssue)
+
+  return {
+    issue: saved,
+    isDemo: true,
   }
 }
 

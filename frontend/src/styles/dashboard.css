@@ -3221,6 +3221,36 @@
   color: #92400e;
 }
 
+.citizen-withdrawal-approved {
+  padding: 12px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.citizen-withdrawal-approved .citizen-withdrawal-time {
+  color: #047857;
+}
+
+.citizen-withdrawal-declined {
+  padding: 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.citizen-withdrawal-declined .citizen-withdrawal-time {
+  color: #b91c1c;
+}
+
 .citizen-withdrawal-dialog {
   display: flex;
   flex-direction: column;

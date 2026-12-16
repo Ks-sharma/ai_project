@@ -15,9 +15,10 @@ export const WORKFLOW_TRANSITIONS = {
   in_progress: ['resolved', 'rejected'],
   resolved: [],
   rejected: [],
+  withdrawn: [],
 }
 
-export const TERMINAL_STATUSES = new Set(['resolved', 'rejected'])
+export const TERMINAL_STATUSES = new Set(['resolved', 'rejected', 'withdrawn'])
 
 export function getAllowedStatusChoices(currentStatus) {
   const next = WORKFLOW_TRANSITIONS[currentStatus] || []
