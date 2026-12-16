@@ -14,7 +14,6 @@ import {
 import { MainLayout } from '../components/MainLayout'
 import {
   getCitizenSettings,
-  isDemoSettingsModeActive,
   resetCitizenSettings,
   saveCitizenSettings,
 } from '../services/citizenSettingsService'
@@ -47,7 +46,6 @@ export function CitizenSettings() {
   const [feedbackSuccess, setFeedbackSuccess] = useState('')
   const [feedbackError, setFeedbackError] = useState('')
 
-  const isDemo = isDemoSettingsModeActive()
   const hasChanges = useMemo(
     () => !areSettingsEqual(savedSettings, formSettings),
     [savedSettings, formSettings]
@@ -117,11 +115,7 @@ export function CitizenSettings() {
       const result = await saveCitizenSettings(formSettings)
       setSavedSettings(result.settings)
       setFormSettings(result.settings)
-      setFeedbackSuccess(
-        result.isDemo
-          ? 'Demo settings saved locally in this session (backend integration pending).'
-          : 'Settings saved.'
-      )
+      setFeedbackSuccess('Settings saved.')
     } catch (err) {
       setFeedbackError(
         err instanceof Error
@@ -142,7 +136,7 @@ export function CitizenSettings() {
       const result = await resetCitizenSettings()
       setSavedSettings(result.settings)
       setFormSettings(result.settings)
-      setFeedbackSuccess('Settings reset to defaults for this session.')
+      setFeedbackSuccess('Settings reset.')
     } catch (err) {
       setFeedbackError(
         err instanceof Error
@@ -174,9 +168,6 @@ export function CitizenSettings() {
               <span className="settings-unsaved-pill" role="status">
                 Unsaved changes
               </span>
-            )}
-            {isDemo && (
-              <span className="profile-demo-pill">Demo Session Settings</span>
             )}
           </div>
         </section>

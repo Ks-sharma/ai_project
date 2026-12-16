@@ -28,8 +28,6 @@ import { GovernmentLayout } from '../components/GovernmentLayout'
 import {
   GOV_PRIORITY_META,
   GOV_STATUS_META,
-  MOCK_GOVERNMENT_OFFICIAL,
-  MOCK_MUNICIPALITY,
   getAttentionIssues,
   getDepartmentWorkload,
   getGovernmentKpiStats,
@@ -37,7 +35,8 @@ import {
   getWardDistribution,
 } from '../data/governmentDashboardMock'
 import { computeIssueTrendSeries } from '../utils/governmentAnalytics'
-import { getDemoGovernmentIssues } from '../services/governmentIssueService'
+import { getGovernmentIssues } from '../services/governmentIssueService'
+import { getGovernmentUser } from '../utils/sessionUser'
 
 const KPI_ICONS = {
   total: FileText,
@@ -56,7 +55,8 @@ function getActivityIcon(action) {
 }
 
 export function GovernmentDashboard() {
-  const issues = getDemoGovernmentIssues()
+  const official = getGovernmentUser()
+  const issues = getGovernmentIssues()
   const kpiStats = getGovernmentKpiStats(issues)
   const wardDistribution = getWardDistribution(issues)
   const departmentWorkload = getDepartmentWorkload(issues)
@@ -66,7 +66,7 @@ export function GovernmentDashboard() {
   const maxWardCount = Math.max(...wardDistribution.map((w) => w.count), 1)
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout>
       <div className="dashboard-content">
         {/* Welcome & Municipality Context */}
         <section
@@ -78,10 +78,10 @@ export function GovernmentDashboard() {
               <span className="welcome-eyebrow">MUNICIPAL OPERATIONS</span>
               <span className="gov-scope-pill">
                 <Building2 size={13} aria-hidden="true" />
-                <span>Viewing issues across {MOCK_MUNICIPALITY.name}</span>
+                <span>Issue data for your assigned service area</span>
               </span>
             </div>
-            <h1>Good morning, {MOCK_GOVERNMENT_OFFICIAL.name}</h1>
+            <h1>{official.name ? `Good morning, ${official.name}` : 'Government dashboard'}</h1>
             <p>Municipality-wide civic issue overview.</p>
           </div>
 
@@ -199,7 +199,7 @@ export function GovernmentDashboard() {
             <div className="gov-panel-header">
               <div>
                 <h2 id="ward-dist-heading">Ward-Wise Distribution</h2>
-                <p>Report volume across {MOCK_MUNICIPALITY.region}</p>
+                <p>Report volume across your service area</p>
               </div>
               <span className="gov-panel-icon" aria-hidden="true">
                 <MapPin size={18} />

@@ -8,8 +8,7 @@ import {
   LogOut,
   X,
 } from 'lucide-react'
-import { MOCK_GOVERNMENT_OFFICIAL } from '../data/governmentDashboardMock'
-import { exitDevPreview } from '../utils/devPreview'
+import { getGovernmentUser } from '../utils/sessionUser'
 
 const GOV_NAV_ITEMS = [
   { to: '/government/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -21,13 +20,12 @@ const GOV_NAV_ITEMS = [
 export function GovernmentSidebar({
   isOpen,
   onClose,
-  official = MOCK_GOVERNMENT_OFFICIAL,
+  official = getGovernmentUser(),
 }) {
   const navigate = useNavigate()
 
   function handleLogout() {
     sessionStorage.removeItem('civiclens_session')
-    exitDevPreview()
     if (onClose) onClose()
     navigate('/')
   }

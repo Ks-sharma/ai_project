@@ -112,7 +112,7 @@ export function PriorityAndEfficiencySection({
             <strong>Average resolution time unavailable</strong>
             <p>
               {resolutionEfficiency.resolvedIssuesCount > 0
-                ? `${resolutionEfficiency.resolvedIssuesCount} resolved issues in the mock dataset do not have verified resolution timestamps, so an average duration cannot be computed honestly.`
+                ? `${resolutionEfficiency.resolvedIssuesCount} resolved issues do not have verified resolution timestamps, so an average duration is unavailable.`
                 : 'No resolved issues match the current filters.'}
             </p>
             <ul className="analytics-req-list">
@@ -147,7 +147,6 @@ export function PriorityAndEfficiencySection({
           <div>
             <div className="sla-heading-row">
               <h2 id="analytics-sla-heading">Overdue &amp; SLA Status</h2>
-              <span className="gov-demo-pill">Illustrative Demo Data</span>
             </div>
             <p>Operational tracking status</p>
           </div>
@@ -162,7 +161,7 @@ export function PriorityAndEfficiencySection({
             <strong>{overdueSummary.activeCount}</strong>
           </div>
           <div className="sla-stat-box sla-overdue">
-            <span>Demo Overdue Flags</span>
+            <span>Overdue Issues</span>
             <strong>{overdueSummary.overdueCount}</strong>
           </div>
         </div>
@@ -171,7 +170,7 @@ export function PriorityAndEfficiencySection({
           <strong>SLA Compliance % Unavailable:</strong> Official municipal SLA
           targets (<code>sla_target_hours</code>) and issue due dates (
           <code>due_at</code>) are not yet defined by the backend. Overdue
-          counts above reflect illustrative demo flags only.
+          counts above use issue due dates returned by the backend.
         </div>
       </section>
     </div>

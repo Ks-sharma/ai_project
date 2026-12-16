@@ -1,12 +1,6 @@
 import { AI_LANGUAGES, DEFAULT_AI_LANGUAGE } from '../utils/aiAssistantConfig'
-import {
-  loadRoleLanguage,
-  saveRoleLanguage,
-} from '../utils/aiConversationStorage'
+import { apiRequest, getApiErrorMessage } from './apiClient'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim() || ''
-
-export const CITIZEN_SETTINGS_STORAGE_KEY = 'civiclens_demo_citizen_settings_v1'
 export const CITIZEN_SETTINGS_EVENT = 'civiclens-citizen-settings-updated'
 
 export const VALID_LANGUAGES = new Set(AI_LANGUAGES.map((l) => l.code))
@@ -28,10 +22,6 @@ export const DEFAULT_CITIZEN_SETTINGS = {
   appearance: {
     theme: 'light',
   },
-}
-
-export function isDemoSettingsModeActive() {
-  return !API_BASE_URL
 }
 
 function cloneSettings(settings) {
@@ -123,28 +113,7 @@ function dispatchSettingsUpdated(settings) {
 }
 
 export function getCitizenSettings() {
-  if (!isDemoSettingsModeActive()) {
-    return cloneSettings(DEFAULT_CITIZEN_SETTINGS)
-  }
-
-  try {
-    const raw = sessionStorage.getItem(CITIZEN_SETTINGS_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return normalizeCitizenSettings(parsed)
-      }
-    }
-  } catch {
-    // Ignore malformed sessionStorage and fall back cleanly
-  }
-
-  const fallback = cloneSettings(DEFAULT_CITIZEN_SETTINGS)
-  const storedLang = loadRoleLanguage('citizen')
-  if (VALID_LANGUAGES.has(storedLang)) {
-    fallback.language = storedLang
-  }
-  return fallback
+  return cloneSettings(DEFAULT_CITIZEN_SETTINGS)
 }
 
 export async function saveCitizenSettings(nextSettings) {
@@ -153,59 +122,25 @@ export async function saveCitizenSettings(nextSettings) {
     throw new Error(validation.error)
   }
 
-  if (!isDemoSettingsModeActive()) {
-    const error = new Error(
-      'Settings persistence requires backend API integration, which is not connected yet.'
-    )
-    error.code = 'BACKEND_NOT_CONFIGURED'
-    throw error
-  }
-
-  await new Promise((resolve) => setTimeout(resolve, 200))
-
-  const normalized = normalizeCitizenSettings(nextSettings)
-
   try {
-    sessionStorage.setItem(
-      CITIZEN_SETTINGS_STORAGE_KEY,
-      JSON.stringify(normalized)
-    )
-    saveRoleLanguage('citizen', normalized.language)
-  } catch {
-    throw new Error('Unable to save demo settings in session storage.')
-  }
-
-  dispatchSettingsUpdated(normalized)
-
-  return {
-    settings: cloneSettings(normalized),
-    isDemo: true,
+    const data = await apiRequest('put', '/citizens/me/settings', {
+      data: normalizeCitizenSettings(nextSettings),
+    })
+    const settings = normalizeCitizenSettings(data)
+    dispatchSettingsUpdated(settings)
+    return { settings: cloneSettings(settings) }
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, 'Settings are not connected to the backend yet.'))
   }
 }
 
 export async function resetCitizenSettings() {
-  if (!isDemoSettingsModeActive()) {
-    const error = new Error(
-      'Settings reset requires backend API integration, which is not connected yet.'
-    )
-    error.code = 'BACKEND_NOT_CONFIGURED'
-    throw error
-  }
-
-  await new Promise((resolve) => setTimeout(resolve, 150))
-
   try {
-    sessionStorage.removeItem(CITIZEN_SETTINGS_STORAGE_KEY)
-    saveRoleLanguage('citizen', DEFAULT_CITIZEN_SETTINGS.language)
-  } catch {
-    // Ignore storage errors
-  }
-
-  const defaults = cloneSettings(DEFAULT_CITIZEN_SETTINGS)
-  dispatchSettingsUpdated(defaults)
-
-  return {
-    settings: defaults,
-    isDemo: true,
+    const data = await apiRequest('delete', '/citizens/me/settings')
+    const settings = normalizeCitizenSettings(data || DEFAULT_CITIZEN_SETTINGS)
+    dispatchSettingsUpdated(settings)
+    return { settings: cloneSettings(settings) }
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, 'Settings are not connected to the backend yet.'))
   }
 }

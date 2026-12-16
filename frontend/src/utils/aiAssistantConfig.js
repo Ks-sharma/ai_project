@@ -1,4 +1,3 @@
-import { getDevPreviewRole } from './devPreview'
 import { COMPANION_ANIMATION_STATES } from './aiAnimationController'
 
 /**
@@ -134,17 +133,10 @@ export const ROLE_ASSISTANT_CONFIG = {
 }
 
 /**
- * Resolves the authenticated role from the active session or dev preview.
+ * Resolves the authenticated role from the active backend session.
  * Never trusts URL query parameters or arbitrary client-side input.
  */
 export function getAuthenticatedAssistantRole(portalRole = null) {
-  if (import.meta.env.DEV) {
-    const devRole = getDevPreviewRole()
-    if (devRole === 'citizen' || devRole === 'government') {
-      return devRole
-    }
-  }
-
   try {
     const rawSession = sessionStorage.getItem('civiclens_session')
     if (rawSession) {

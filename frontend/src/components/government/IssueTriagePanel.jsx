@@ -11,7 +11,6 @@ import {
   GOVERNMENT_DEPARTMENTS,
   GOV_PRIORITY_META,
   GOV_STATUS_META,
-  MOCK_OFFICIAL_ASSIGNEES,
 } from '../../data/governmentDashboardMock'
 import {
   getAllowedStatusChoices,
@@ -96,11 +95,7 @@ export function IssueTriagePanel({ issue, onIssueUpdated }) {
       })
 
       setRemarks('')
-      setSaveSuccess(
-        result.isDemo
-          ? 'Demo changes saved locally in this session (backend integration pending).'
-          : 'Triage changes saved.'
-      )
+      setSaveSuccess('Triage changes saved.')
       onIssueUpdated(result.issue)
     } catch (err) {
       setSaveError(
@@ -260,7 +255,6 @@ export function IssueTriagePanel({ issue, onIssueUpdated }) {
         <div className="triage-field">
           <label htmlFor="triage-official" className="field-label">
             Assigned Official{' '}
-            <span className="optional-label">(Illustrative)</span>
           </label>
           <select
             id="triage-official"
@@ -273,11 +267,6 @@ export function IssueTriagePanel({ issue, onIssueUpdated }) {
             disabled={isSaving}
           >
             <option value="">Unassigned</option>
-            {MOCK_OFFICIAL_ASSIGNEES.map((off) => (
-              <option key={off.id} value={off.name}>
-                {off.name} ({off.department})
-              </option>
-            ))}
           </select>
         </div>
 

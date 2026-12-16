@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Building2, Search, SearchX, ShieldAlert, X, RotateCcw } from 'lucide-react'
+import { Search, SearchX, ShieldAlert, X, RotateCcw } from 'lucide-react'
 import { GovernmentLayout } from '../components/GovernmentLayout'
 import { DepartmentSummaryCards } from '../components/government/departments/DepartmentSummaryCards'
 import { DepartmentCard } from '../components/government/departments/DepartmentCard'
 import {
-  MOCK_GOVERNMENT_OFFICIAL,
-  MOCK_MUNICIPALITY,
   getDepartmentDirectoryStats,
   getDepartmentSummaryTotals,
 } from '../data/governmentDashboardMock'
-import { getDemoGovernmentIssues } from '../services/governmentIssueService'
-import { isDevPreviewActive } from '../utils/devPreview'
+import { getGovernmentIssues } from '../services/governmentIssueService'
 
 const WORKLOAD_FILTERS = [
   { value: 'all', label: 'All Departments' },
@@ -19,8 +16,7 @@ const WORKLOAD_FILTERS = [
 ]
 
 export function GovernmentDepartments() {
-  const issues = getDemoGovernmentIssues()
-  const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
+  const issues = getGovernmentIssues()
 
   const [searchQuery, setSearchQuery] = useState('')
   const [workloadFilter, setWorkloadFilter] = useState('all')
@@ -55,7 +51,7 @@ export function GovernmentDepartments() {
   const hasFilters = searchQuery.trim() !== '' || workloadFilter !== 'all'
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout>
       <div className="dashboard-content">
         {/* Header */}
         <section
@@ -65,13 +61,6 @@ export function GovernmentDepartments() {
           <div>
             <div className="gov-context-row">
               <span className="welcome-eyebrow">SERVICE UNITS</span>
-              <span className="gov-scope-pill">
-                <Building2 size={13} aria-hidden="true" />
-                <span>{MOCK_MUNICIPALITY.name}</span>
-              </span>
-              {isDemo && (
-                <span className="gov-demo-pill">Illustrative Demo Data</span>
-              )}
             </div>
             <h1>Municipal Departments</h1>
             <p>

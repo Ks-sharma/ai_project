@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   AlertOctagon,
   AlertTriangle,
-  Building2,
   Search,
   SearchX,
   RotateCcw,
@@ -22,15 +21,12 @@ import {
   GOV_PRIORITY_META,
   GOV_STATUS_FILTER_OPTIONS,
   GOV_STATUS_META,
-  MOCK_GOVERNMENT_OFFICIAL,
-  MOCK_MUNICIPALITY,
   filterAndSortGovernmentIssues,
   getAllIssuesSummaryCards,
   getGovernmentFilterOptions,
   paginateItems,
 } from '../data/governmentDashboardMock'
-import { getDemoGovernmentIssues } from '../services/governmentIssueService'
-import { isDevPreviewActive } from '../utils/devPreview'
+import { getGovernmentIssues } from '../services/governmentIssueService'
 
 const SUMMARY_ICONS = {
   total: FileText,
@@ -50,8 +46,7 @@ const SORT_OPTIONS = [
 const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
 export function GovernmentIssues() {
-  const issues = getDemoGovernmentIssues()
-  const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
+  const issues = getGovernmentIssues()
 
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -143,7 +138,7 @@ export function GovernmentIssues() {
   }
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout>
       <div className="dashboard-content">
         {/* Page Header */}
         <section
@@ -153,13 +148,6 @@ export function GovernmentIssues() {
           <div>
             <div className="gov-context-row">
               <span className="welcome-eyebrow">MUNICIPAL ISSUE QUEUE</span>
-              <span className="gov-scope-pill">
-                <Building2 size={13} aria-hidden="true" />
-                <span>{MOCK_MUNICIPALITY.name}</span>
-              </span>
-              {isDemo && (
-                <span className="gov-demo-pill">Illustrative Demo Data</span>
-              )}
             </div>
             <h1>All Municipal Issues</h1>
             <p>

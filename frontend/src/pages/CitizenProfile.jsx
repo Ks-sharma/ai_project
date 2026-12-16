@@ -15,7 +15,6 @@ import {
 import { MainLayout } from '../components/MainLayout'
 import {
   getCitizenProfile,
-  isDemoProfileModeActive,
   PROFILE_COUNTRY_CODES,
   saveCitizenProfile,
   validateCitizenProfileField,
@@ -46,7 +45,6 @@ export function CitizenProfile() {
   const [saveSuccess, setSaveSuccess] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
-  const isDemo = isDemoProfileModeActive()
 
   function handleStartEdit() {
     setFormValues(toFormValues(profile))
@@ -114,11 +112,7 @@ export function CitizenProfile() {
       setFormValues(toFormValues(result.profile))
       setErrors({})
       setIsEditing(false)
-      setSaveSuccess(
-        result.isDemo
-          ? 'Demo profile changes saved locally in this session (backend integration pending).'
-          : 'Profile changes saved.'
-      )
+      setSaveSuccess('Profile changes saved.')
     } catch (err) {
       setSaveError(
         err instanceof Error
@@ -188,20 +182,21 @@ export function CitizenProfile() {
                     <span>Citizen Account</span>
                   </span>
                 </div>
-                <p className="profile-location-summary">
-                  <MapPin size={14} aria-hidden="true" />
-                  <span>
-                    {profile.neighborhood}, {profile.city} · {profile.pinCode}
-                  </span>
-                </p>
-                <div className="profile-submeta-row">
-                  <span>Member since {profile.memberSince}</span>
-                  {isDemo && (
-                    <span className="profile-demo-pill">
-                      Demo Session Profile
+                {(profile.neighborhood || profile.city || profile.pinCode) && (
+                  <p className="profile-location-summary">
+                    <MapPin size={14} aria-hidden="true" />
+                    <span>
+                      {[profile.neighborhood, profile.city, profile.pinCode]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
-                  )}
-                </div>
+                  </p>
+                )}
+                {profile.memberSince && (
+                  <div className="profile-submeta-row">
+                    <span>Member since {profile.memberSince}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -17,7 +17,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react'
 import { MainLayout } from '../components/MainLayout'
-import { MOCK_CITIZEN_USER } from '../data/citizenDashboardMock'
+import { getCitizenUser } from '../utils/sessionUser'
 import {
   MAX_IMAGES_COUNT,
   REPORT_CATEGORIES,
@@ -55,6 +55,7 @@ const INITIAL_ERRORS = {
 }
 
 export function ReportIssue() {
+  const citizenUser = getCitizenUser()
   const [step, setStep] = useState('form') // 'form' | 'review' | 'success'
   const [values, setValues] = useState(INITIAL_VALUES)
   const [errors, setErrors] = useState(INITIAL_ERRORS)
@@ -236,7 +237,7 @@ export function ReportIssue() {
   }
 
   return (
-    <MainLayout user={MOCK_CITIZEN_USER}>
+    <MainLayout user={citizenUser}>
       <div className="dashboard-content report-page-content">
         {/* Page Heading */}
         <section className="welcome-banner" aria-label="Report an Issue header">
@@ -871,7 +872,7 @@ export function ReportIssue() {
 
             <div className="confirmation-tracking-box">
               <span className="review-label">
-                {confirmation.isDemo ? 'DEMO TRACKING ID' : 'TRACKING ID'}
+                TRACKING ID
               </span>
               <div className="confirmation-id-row">
                 <strong className="confirmation-id">
@@ -896,17 +897,6 @@ export function ReportIssue() {
                 </button>
               </div>
             </div>
-
-            {confirmation.isDemo && (
-              <div className="demo-confirmation-notice" role="note">
-                <AlertCircle size={17} aria-hidden="true" />
-                <p>
-                  <strong>Demo Submission Only:</strong> Backend API integration
-                  is pending. This mock submission was not sent to a government
-                  agency.
-                </p>
-              </div>
-            )}
 
             <div className="confirmation-actions">
               <Link to="/dashboard" className="report-secondary-btn">

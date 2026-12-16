@@ -26,7 +26,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { MainLayout } from '../components/MainLayout'
-import { MOCK_CITIZEN_USER } from '../data/citizenDashboardMock'
+import { getCitizenUser } from '../utils/sessionUser'
 import { getIssueTimeline, ISSUE_STATUS_META } from '../data/myIssuesMock'
 import {
   addCitizenComment,
@@ -120,6 +120,7 @@ function hasValidCoordinates(coordinates) {
 }
 
 export function IssueDetails() {
+  const citizenUser = getCitizenUser()
   const { issueId } = useParams()
   const [issue, setIssue] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -227,7 +228,7 @@ export function IssueDetails() {
   const validCoords = hasValidCoordinates(loc?.coordinates)
 
   return (
-    <MainLayout user={MOCK_CITIZEN_USER}>
+    <MainLayout user={citizenUser}>
       <div className="dashboard-content">
         <span className="sr-only" aria-live="polite">
           {copiedId && issue

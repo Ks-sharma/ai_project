@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, BellOff, Building2, Check, Menu } from 'lucide-react'
-import {
-  MOCK_GOVERNMENT_NOTIFICATIONS,
-  MOCK_GOVERNMENT_OFFICIAL,
-} from '../data/governmentDashboardMock'
+import { getGovernmentUser } from '../utils/sessionUser'
 
 export function GovernmentHeader({
   onOpenSidebar,
-  official = MOCK_GOVERNMENT_OFFICIAL,
+  official = getGovernmentUser(),
 }) {
   const [showNotifications, setShowNotifications] = useState(false)
-  const [notifications, setNotifications] = useState(
-    MOCK_GOVERNMENT_NOTIFICATIONS
-  )
+  const notifications = []
   const notificationRef = useRef(null)
   const bellButtonRef = useRef(null)
 
@@ -59,10 +54,12 @@ export function GovernmentHeader({
 
         <div className="header-welcome">
           <span className="header-welcome-label">Welcome back</span>
-          <span className="gov-municipality-chip">
-            <Building2 size={13} aria-hidden="true" />
-            <span>{official.municipalityName}</span>
-          </span>
+          {official.municipalityName && (
+            <span className="gov-municipality-chip">
+              <Building2 size={13} aria-hidden="true" />
+              <span>{official.municipalityName}</span>
+            </span>
+          )}
         </div>
       </div>
 
@@ -114,10 +111,10 @@ export function GovernmentHeader({
                 </div>
               </div>
 
-              {unreadCount === 0 ? (
+              {notifications.length === 0 ? (
                 <div className="notification-empty">
                   <BellOff size={18} aria-hidden="true" />
-                  <p>You&apos;re all caught up — no unread notifications.</p>
+                  <p>No notifications yet.</p>
                 </div>
               ) : (
                 <ul className="notification-list">

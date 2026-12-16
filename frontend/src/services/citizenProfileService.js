@@ -1,8 +1,5 @@
-import { MOCK_CITIZEN_USER } from '../data/citizenDashboardMock'
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim() || ''
-
-export const CITIZEN_PROFILE_STORAGE_KEY = 'civiclens_demo_citizen_profile_v1'
+import { apiRequest, getApiErrorMessage } from './apiClient'
+import { getCitizenUser } from '../utils/sessionUser'
 
 export const PROFILE_COUNTRY_CODES = [
   { code: '+91', label: 'IN (+91)' },
@@ -15,33 +12,29 @@ export const PROFILE_COUNTRY_CODES = [
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PIN_CODE_PATTERN = /^\d{6}$/
 
-export function isDemoProfileModeActive() {
-  return !API_BASE_URL
-}
-
 export function computeInitials(fullName = '') {
   const parts = String(fullName || '')
     .trim()
     .split(/\s+/)
     .filter(Boolean)
 
-  if (parts.length === 0) return MOCK_CITIZEN_USER.initials || 'CL'
+  if (parts.length === 0) return ''
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
 
 export const DEFAULT_CITIZEN_PROFILE = {
-  name: MOCK_CITIZEN_USER.name,
-  initials: MOCK_CITIZEN_USER.initials,
+  name: '',
+  initials: '',
   role: 'citizen',
-  email: 'alex.rivera@civiclens.demo',
+  email: '',
   countryCode: '+91',
-  phone: '9876543210',
-  streetAddress: '42 Maplewood Lane, Apt 3B',
-  neighborhood: MOCK_CITIZEN_USER.neighborhood,
-  city: 'Metro Central',
-  pinCode: '560001',
-  memberSince: 'January 2026',
+  phone: '',
+  streetAddress: '',
+  neighborhood: '',
+  city: '',
+  pinCode: '',
+  memberSince: '',
 }
 
 function normalizeProfile(raw = {}) {
@@ -65,23 +58,7 @@ function normalizeProfile(raw = {}) {
 }
 
 export function getCitizenProfile() {
-  if (!isDemoProfileModeActive()) {
-    return { ...DEFAULT_CITIZEN_PROFILE }
-  }
-
-  try {
-    const raw = sessionStorage.getItem(CITIZEN_PROFILE_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return normalizeProfile(parsed)
-      }
-    }
-  } catch {
-    // Ignore malformed sessionStorage and fall back cleanly
-  }
-
-  return { ...DEFAULT_CITIZEN_PROFILE }
+  return normalizeProfile(getCitizenUser())
 }
 
 export function validateCitizenProfileField(field, value, allValues = {}) {
@@ -195,48 +172,22 @@ export async function saveCitizenProfile(updates) {
     throw new Error(firstError)
   }
 
-  if (!isDemoProfileModeActive()) {
-    // Future FastAPI integration boundary (GET/PATCH citizen profile endpoints pending)
-    const error = new Error(
-      'Profile updates require backend API integration, which is not connected yet.'
-    )
-    error.code = 'BACKEND_NOT_CONFIGURED'
-    throw error
-  }
-
-  await new Promise((resolve) => setTimeout(resolve, 250))
-
-  const normalized = normalizeProfile({
-    name: updates.name.trim(),
-    email: updates.email.trim(),
-    countryCode: updates.countryCode,
-    phone: updates.phone.trim().replace(/[\s()-]/g, ''),
-    streetAddress: updates.streetAddress.trim(),
-    neighborhood: updates.neighborhood.trim(),
-    city: updates.city.trim(),
-    pinCode: updates.pinCode.trim(),
-  })
-
   try {
-    sessionStorage.setItem(
-      CITIZEN_PROFILE_STORAGE_KEY,
-      JSON.stringify(normalized)
+    const profile = await apiRequest('patch', '/citizens/me/profile', {
+      data: {
+        full_name: updates.name.trim(),
+        email: updates.email.trim(),
+        phone: `${updates.countryCode}${updates.phone.trim().replace(/[\s()-]/g, '')}`,
+        street_address: updates.streetAddress.trim(),
+        neighborhood: updates.neighborhood.trim(),
+        city: updates.city.trim(),
+        pin_code: updates.pinCode.trim(),
+      },
+    })
+    return { profile: normalizeProfile(profile) }
+  } catch (error) {
+    throw new Error(
+      getApiErrorMessage(error, 'Profile updates are not connected to the backend yet.')
     )
-  } catch {
-    throw new Error('Unable to save demo profile changes in session storage.')
-  }
-
-  return {
-    profile: normalized,
-    isDemo: true,
-  }
-}
-
-export function resetDemoCitizenProfile() {
-  if (!isDemoProfileModeActive()) return
-  try {
-    sessionStorage.removeItem(CITIZEN_PROFILE_STORAGE_KEY)
-  } catch {
-    // Ignore storage errors
   }
 }

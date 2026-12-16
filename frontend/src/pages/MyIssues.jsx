@@ -18,7 +18,7 @@ import {
   Check,
 } from 'lucide-react'
 import { MainLayout } from '../components/MainLayout'
-import { MOCK_CITIZEN_USER } from '../data/citizenDashboardMock'
+import { getCitizenUser } from '../utils/sessionUser'
 import {
   getIssueSummaryCounts,
   ISSUE_CATEGORIES,
@@ -36,6 +36,7 @@ const VALID_STATUSES = new Set([
 ])
 
 export function MyIssues() {
+  const citizenUser = getCitizenUser()
   const issues = getCitizenIssues()
   const categoryOptions = useMemo(
     () =>
@@ -151,7 +152,7 @@ export function MyIssues() {
   }
 
   return (
-    <MainLayout user={MOCK_CITIZEN_USER}>
+    <MainLayout user={citizenUser}>
       <div className="dashboard-content">
         {/* Live region for clipboard copy feedback */}
         <span className="sr-only" aria-live="polite">

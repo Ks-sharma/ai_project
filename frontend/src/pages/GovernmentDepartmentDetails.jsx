@@ -2,28 +2,23 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  Building2,
   Clock,
   SearchX,
 } from 'lucide-react'
 import { GovernmentLayout } from '../components/GovernmentLayout'
 import { DepartmentIssueTable } from '../components/government/departments/DepartmentIssueTable'
 import {
-  MOCK_GOVERNMENT_OFFICIAL,
-  MOCK_MUNICIPALITY,
   getDepartmentById,
   getDepartmentDirectoryStats,
 } from '../data/governmentDashboardMock'
-import { getDemoGovernmentIssues } from '../services/governmentIssueService'
-import { isDevPreviewActive } from '../utils/devPreview'
+import { getGovernmentIssues } from '../services/governmentIssueService'
 
 export function GovernmentDepartmentDetails() {
   const { departmentId } = useParams()
-  const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
   const [, setRefreshTick] = useState(0)
 
   const departmentMeta = getDepartmentById(departmentId)
-  const allIssues = getDemoGovernmentIssues()
+  const allIssues = getGovernmentIssues()
 
   const deptStats = useMemo(() => {
     if (!departmentMeta) return null
@@ -55,7 +50,7 @@ export function GovernmentDepartmentDetails() {
   }, [departmentMeta, deptIssues])
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout>
       <div className="dashboard-content">
         <nav className="details-nav-bar" aria-label="Department navigation">
           <div className="details-nav-links">
@@ -64,9 +59,6 @@ export function GovernmentDepartmentDetails() {
               <span>Back to Municipal Departments</span>
             </Link>
           </div>
-          {isDemo && (
-            <span className="gov-demo-pill">Illustrative Demo Data</span>
-          )}
         </nav>
 
         {!departmentMeta || !deptStats ? (
@@ -78,7 +70,7 @@ export function GovernmentDepartmentDetails() {
             <p>
               No municipal department matching identifier{' '}
               <strong>{departmentId}</strong> was found in{' '}
-              {MOCK_MUNICIPALITY.name}.
+              your assigned service area.
             </p>
             <div className="details-state-actions">
               <Link to="/government/departments" className="quick-action-btn">
@@ -98,10 +90,6 @@ export function GovernmentDepartmentDetails() {
             >
               <div className="gov-context-row">
                 <span className="welcome-eyebrow">MUNICIPAL DEPARTMENT</span>
-                <span className="gov-scope-pill">
-                  <Building2 size={13} aria-hidden="true" />
-                  <span>{MOCK_MUNICIPALITY.name}</span>
-                </span>
               </div>
 
               <h1 id="dept-detail-title">{deptStats.name}</h1>
