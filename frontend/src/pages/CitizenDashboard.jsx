@@ -13,11 +13,11 @@ import {
 } from 'lucide-react'
 import { MainLayout } from '../components/MainLayout'
 import {
-  MOCK_CITIZEN_USER,
   STATUS_META,
   getDashboardStats,
   getRecentIssues,
 } from '../data/citizenDashboardMock'
+import { getCitizenProfile } from '../services/citizenProfileService'
 import { getCitizenIssues } from '../services/issueService'
 
 const STAT_ICONS = {
@@ -29,6 +29,7 @@ const STAT_ICONS = {
 
 export function CitizenDashboard() {
   const navigate = useNavigate()
+  const citizenUser = getCitizenProfile()
   const issues = getCitizenIssues()
   const dashboardStats = getDashboardStats(issues)
   const recentIssues = getRecentIssues(issues, 5)
@@ -41,13 +42,13 @@ export function CitizenDashboard() {
   }
 
   return (
-    <MainLayout user={MOCK_CITIZEN_USER}>
+    <MainLayout user={citizenUser}>
       <div className="dashboard-content">
         {/* Welcome & Quick Action */}
         <section className="welcome-banner" aria-label="Welcome summary">
           <div>
             <span className="welcome-eyebrow">CITIZEN DASHBOARD</span>
-            <h1>Good morning, {MOCK_CITIZEN_USER.name}</h1>
+            <h1>Good morning, {citizenUser.name}</h1>
             <p>Here&apos;s what&apos;s happening in your community.</p>
           </div>
 

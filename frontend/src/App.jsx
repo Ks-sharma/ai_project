@@ -9,6 +9,7 @@ import { CitizenDashboard } from './pages/CitizenDashboard'
 import { MyIssues } from './pages/MyIssues'
 import { IssueDetails } from './pages/IssueDetails'
 import { ReportIssue } from './pages/ReportIssue'
+import { CitizenProfile } from './pages/CitizenProfile'
 import { GovernmentDashboard } from './pages/GovernmentDashboard'
 import { GovernmentIssues } from './pages/GovernmentIssues'
 import { GovernmentIssueDetails } from './pages/GovernmentIssueDetails'
@@ -66,6 +67,14 @@ function App() {
         element={
           <ProtectedRoute requiredRole="citizen">
             <ReportIssue />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute requiredRole="citizen">
+            <CitizenProfile />
           </ProtectedRoute>
         }
       />

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Bell, BellOff, Check, Menu } from 'lucide-react'
-import {
-  MOCK_CITIZEN_USER,
-  MOCK_NOTIFICATIONS,
-} from '../data/citizenDashboardMock'
+import { MOCK_NOTIFICATIONS } from '../data/citizenDashboardMock'
+import { getCitizenProfile } from '../services/citizenProfileService'
 
-export function Header({ onOpenSidebar, user = MOCK_CITIZEN_USER }) {
+export function Header({ onOpenSidebar, user }) {
+  const activeUser = user || getCitizenProfile()
   const [showNotifications, setShowNotifications] = useState(false)
   const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS)
   const notificationRef = useRef(null)
@@ -54,7 +54,7 @@ export function Header({ onOpenSidebar, user = MOCK_CITIZEN_USER }) {
 
         <div className="header-welcome">
           <span className="header-welcome-label">Welcome back</span>
-          <span className="header-welcome-sub">{user.neighborhood}</span>
+          <span className="header-welcome-sub">{activeUser.neighborhood}</span>
         </div>
       </div>
 
@@ -125,15 +125,19 @@ export function Header({ onOpenSidebar, user = MOCK_CITIZEN_USER }) {
           )}
         </div>
 
-        <div className="header-profile">
+        <Link
+          to="/profile"
+          className="header-profile"
+          aria-label={`Open profile for ${activeUser.name}`}
+        >
           <span className="header-avatar" aria-hidden="true">
-            {user.initials}
+            {activeUser.initials}
           </span>
           <div className="header-user-info">
-            <span className="header-user-name">{user.name}</span>
+            <span className="header-user-name">{activeUser.name}</span>
             <span className="header-user-role">Citizen</span>
           </div>
-        </div>
+        </Link>
       </div>
     </header>
   )

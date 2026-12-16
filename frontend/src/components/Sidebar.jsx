@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   FileText,
   PlusCircle,
+  User,
   LogOut,
   X,
 } from 'lucide-react'
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/issues', label: 'Issues', icon: FileText },
   { to: '/report', label: 'Report an Issue', icon: PlusCircle },
+  { to: '/profile', label: 'Profile', icon: User },
 ]
 
 export function Sidebar({ isOpen, onClose }) {
