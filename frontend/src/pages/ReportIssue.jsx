@@ -54,6 +54,14 @@ const INITIAL_ERRORS = {
   pinCode: '',
 }
 
+function createSubmissionKey() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16)
+    return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16)
+  })
+}
+
 export function ReportIssue() {
   const citizenUser = getCitizenUser()
   const [step, setStep] = useState('form') // 'form' | 'review' | 'success'
@@ -66,6 +74,7 @@ export function ReportIssue() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [confirmation, setConfirmation] = useState(null)
   const [copiedTrackingId, setCopiedTrackingId] = useState(false)
+  const idempotencyKeyRef = useRef(createSubmissionKey())
 
   const photosRef = useRef([])
   const fileInputRef = useRef(null)
@@ -196,7 +205,7 @@ export function ReportIssue() {
       const result = await submitIssueReport({
         ...values,
         photos,
-      })
+      }, idempotencyKeyRef.current)
       setConfirmation(result)
       setStep('success')
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -233,6 +242,7 @@ export function ReportIssue() {
     setSubmitError('')
     setConfirmation(null)
     setCopiedTrackingId(false)
+    idempotencyKeyRef.current = createSubmissionKey()
     setStep('form')
   }
 
@@ -307,6 +317,7 @@ export function ReportIssue() {
                     id="report-title"
                     name="title"
                     type="text"
+                    maxLength={160}
                     placeholder="e.g., Broken streetlight near Oakwood crosswalk"
                     value={values.title}
                     onChange={(e) => handleFieldChange('title', e.target.value)}
@@ -383,6 +394,7 @@ export function ReportIssue() {
                     id="report-description"
                     name="description"
                     rows={4}
+                    maxLength={5000}
                     placeholder="Share helpful details such as how long the issue has been present and any safety impact..."
                     value={values.description}
                     onChange={(e) =>
@@ -440,6 +452,7 @@ export function ReportIssue() {
                     id="report-street"
                     name="streetAddress"
                     type="text"
+                    maxLength={300}
                     placeholder="e.g., 240 Maple Street, near Bus Stop #4"
                     value={values.streetAddress}
                     onChange={(e) =>
@@ -474,6 +487,7 @@ export function ReportIssue() {
                     id="report-locality"
                     name="locality"
                     type="text"
+                    maxLength={160}
                     placeholder="e.g., Downtown District"
                     value={values.locality}
                     onChange={(e) =>
@@ -508,6 +522,7 @@ export function ReportIssue() {
                     id="report-landmark"
                     name="landmark"
                     type="text"
+                    maxLength={200}
                     placeholder="e.g., Opposite Central Library"
                     value={values.landmark}
                     onChange={(e) =>
@@ -525,6 +540,7 @@ export function ReportIssue() {
                     id="report-city"
                     name="city"
                     type="text"
+                    maxLength={120}
                     placeholder="e.g., Bengaluru"
                     value={values.city}
                     onChange={(e) => handleFieldChange('city', e.target.value)}
@@ -864,7 +880,7 @@ export function ReportIssue() {
               <CheckCircle2 size={32} />
             </div>
 
-            <h2 id="confirmation-heading">Report Ready — Confirmation</h2>
+            <h2 id="confirmation-heading">Report Submitted</h2>
             <p className="confirmation-subtitle">
               Your issue report details have been recorded for{' '}
               <strong>{values.title}</strong>.

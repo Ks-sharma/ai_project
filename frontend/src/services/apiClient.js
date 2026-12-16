@@ -32,5 +32,11 @@ export async function apiRequest(method, path, options = {}) {
 }
 
 export function getApiErrorMessage(error, fallback) {
-  return error?.response?.data?.detail || fallback
+  const detail = error?.response?.data?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const messages = detail.map((item) => item?.msg).filter(Boolean)
+    if (messages.length) return messages.join(' ')
+  }
+  return fallback
 }

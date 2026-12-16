@@ -15,9 +15,38 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-// The backend issue-list endpoint is not implemented yet; do not substitute sample records.
-export function getCitizenIssues() {
-  return []
+function normalizeIssue(data) {
+  if (!data) return null
+  return {
+    ...data,
+    id: data.tracking_id || data.id,
+    trackingId: data.tracking_id || data.trackingId || data.id,
+    submittedAt: data.submitted_at || data.submittedAt || '',
+    locationDetails: data.location_details
+      ? {
+          streetAddress: data.location_details.street_address,
+          locality: data.location_details.locality,
+          landmark: data.location_details.landmark,
+          city: data.location_details.city,
+          pinCode: data.location_details.pin_code,
+          coordinates: data.location_details.coordinates,
+        }
+      : data.locationDetails,
+    photos: (data.photos || []).map((photo) => ({
+      ...photo,
+      contentType: photo.content_type || photo.contentType,
+      sizeBytes: photo.size_bytes || photo.sizeBytes,
+    })),
+  }
+}
+
+export async function getCitizenIssues() {
+  try {
+    const data = await apiRequest('get', '/issues')
+    return Array.isArray(data) ? data.map(normalizeIssue) : []
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, 'Unable to load your reports.'))
+  }
 }
 
 export function validateCitizenEvidenceFiles(fileList, existingCount = 0) {
@@ -54,7 +83,7 @@ export function validateCitizenEvidenceFiles(fileList, existingCount = 0) {
   return { accepted, errors }
 }
 
-export async function submitIssueReport(reportData) {
+export async function submitIssueReport(reportData, idempotencyKey) {
   const formData = new FormData()
   formData.append('title', reportData.title.trim())
   formData.append('category', reportData.category)
@@ -67,10 +96,15 @@ export async function submitIssueReport(reportData) {
   for (const photo of reportData.photos || []) formData.append('photos', photo.file)
 
   try {
-    const data = await apiRequest('post', '/issues', { data: formData, timeout: 20000 })
+    const data = await apiRequest('post', '/issues', {
+      data: formData,
+      timeout: 45000,
+      headers: { 'Idempotency-Key': idempotencyKey },
+    })
     return {
-      trackingId: data?.tracking_id || data?.id,
-      submittedAt: data?.submitted_at || '',
+      ...normalizeIssue(data),
+      trackingId: data?.tracking_id || data?.trackingId || data?.id,
+      submittedAt: data?.submitted_at || data?.submittedAt || '',
     }
   } catch (error) {
     throw new Error(getApiErrorMessage(error, 'Issue reporting is not connected to the backend yet.'))
@@ -79,7 +113,9 @@ export async function submitIssueReport(reportData) {
 
 export async function fetchIssueById(issueId) {
   try {
-    return (await apiRequest('get', `/issues/${encodeURIComponent(issueId)}`)) || null
+    return normalizeIssue(
+      (await apiRequest('get', `/issues/${encodeURIComponent(issueId)}`)) || null
+    )
   } catch (error) {
     if (error.response?.status === 404) return null
     throw new Error(getApiErrorMessage(error, 'Unable to load issue details.'))

@@ -23,6 +23,7 @@ export function validateIssueField(name, value) {
       if (trimmed.length < 5) {
         return 'Please enter a brief title (at least 5 characters).'
       }
+      if (trimmed.length > 160) return 'Issue title must be 160 characters or fewer.'
       return ''
 
     case 'category':
@@ -37,18 +38,22 @@ export function validateIssueField(name, value) {
       if (trimmed.length < 20) {
         return 'Please describe the issue in at least 20 characters.'
       }
+      if (trimmed.length > 5000) return 'Description must be 5,000 characters or fewer.'
       return ''
 
     case 'streetAddress':
       if (!trimmed) return 'Street address is required.'
+      if (trimmed.length > 300) return 'Street address must be 300 characters or fewer.'
       return ''
 
     case 'locality':
       if (!trimmed) return 'Area or locality is required.'
+      if (trimmed.length > 160) return 'Area or locality must be 160 characters or fewer.'
       return ''
 
     case 'city':
       if (!trimmed) return 'City is required.'
+      if (trimmed.length > 120) return 'City must be 120 characters or fewer.'
       return ''
 
     case 'pinCode':

@@ -5,12 +5,13 @@ from controllers.citizen_auth_controller import router as citizen_auth_router
 from controllers.frontend_auth_controller import router as frontend_auth_router
 from controllers.government_auth_controller import router as government_auth_router
 from controllers.session_controller import router as session_router
+from controllers.issues_controller import router as issues_router
 from core.config import settings
 
 app = FastAPI(
     title="AI Project API",
-    description="Authentication API for citizens and government employees",
-    version="1.0.0",
+    description="Citizen and government authentication with citizen issue reporting",
+    version="1.1.0",
 )
 
 app.add_middleware(
@@ -18,7 +19,7 @@ app.add_middleware(
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
 
 @app.get("/")
@@ -29,3 +30,4 @@ app.include_router(citizen_auth_router)
 app.include_router(government_auth_router)
 app.include_router(session_router)
 app.include_router(frontend_auth_router)
+app.include_router(issues_router)
