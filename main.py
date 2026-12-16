@@ -1,22 +1,31 @@
-
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from controllers.auth_controller import router as auth_router
-
+from controllers.citizen_auth_controller import router as citizen_auth_router
+from controllers.frontend_auth_controller import router as frontend_auth_router
+from controllers.government_auth_controller import router as government_auth_router
+from controllers.session_controller import router as session_router
+from core.config import settings
 
 app = FastAPI(
     title="AI Project API",
-    description="AI Project Authentication Backend",
-    version="1.0.0"
+    description="Authentication API for citizens and government employees",
+    version="1.0.0",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 @app.get("/")
 def root():
+    return {"message": "Welcome to the AI Project API"}
 
-    return {
-        "message": "Welcome to AI Project Backend"
-    }
-
-
-app.include_router(auth_router)
+app.include_router(citizen_auth_router)
+app.include_router(government_auth_router)
+app.include_router(session_router)
+app.include_router(frontend_auth_router)

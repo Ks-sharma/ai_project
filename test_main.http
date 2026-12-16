@@ -1,11 +1,71 @@
-# Test your FastAPI endpoints
-
+### Health check
 GET http://127.0.0.1:8000/
 Accept: application/json
 
-###
+### Frontend-compatible citizen signup
+POST http://127.0.0.1:8000/auth/register
+Content-Type: application/json
 
-GET http://127.0.0.1:8000/hello/User
-Accept: application/json
+{
+  "full_name": "Example Citizen",
+  "email": "citizen@example.com",
+  "phone": "+14155550123",
+  "password": "replace-with-a-password"
+}
 
-###
+### Frontend-compatible citizen login (then submit the OTP below)
+POST http://127.0.0.1:8000/auth/login
+Content-Type: application/json
+
+{
+  "email": "citizen@example.com",
+  "password": "replace-with-a-password",
+  "requested_role": "citizen"
+}
+
+### Frontend-compatible government login
+POST http://127.0.0.1:8000/auth/login
+Content-Type: application/json
+
+{
+  "employee_id": "EMP-001",
+  "password": "replace-with-a-password",
+  "requested_role": "government"
+}
+
+### Existing separate citizen signup endpoint
+POST http://127.0.0.1:8000/auth/citizens/signup
+Content-Type: application/json
+
+{
+  "email": "citizen@example.com",
+  "password": "replace-with-a-password",
+  "full_name": "Example Citizen"
+}
+
+### Existing separate citizen login endpoint
+POST http://127.0.0.1:8000/auth/citizens/login
+Content-Type: application/json
+
+{
+  "email": "citizen@example.com",
+  "password": "replace-with-a-password"
+}
+
+### Citizen OTP verification (replace values with the login response and email code)
+POST http://127.0.0.1:8000/auth/citizens/verify-otp
+Content-Type: application/json
+
+{
+  "challenge_id": "replace-with-challenge-id",
+  "otp": "000000"
+}
+
+### Government login
+POST http://127.0.0.1:8000/auth/government/login
+Content-Type: application/json
+
+{
+  "employee_id": "EMP-001",
+  "password": "replace-with-a-password"
+}

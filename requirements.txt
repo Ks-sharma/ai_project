@@ -1,7 +1,8 @@
-
 fastapi
-uvicorn
+uvicorn[standard]
 supabase
 pydantic-settings
-redis
 email-validator
+bcrypt
+python-jose[cryptography]
+redis
