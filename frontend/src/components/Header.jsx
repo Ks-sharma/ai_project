@@ -4,14 +4,18 @@ import { Bell, BellOff, Check, Menu } from 'lucide-react'
 import { MOCK_NOTIFICATIONS } from '../data/citizenDashboardMock'
 import { getCitizenProfile } from '../services/citizenProfileService'
 
-export function Header({ onOpenSidebar, user }) {
+export function Header({
+  onOpenSidebar,
+  user,
+  inAppNotificationsEnabled = true,
+}) {
   const activeUser = user || getCitizenProfile()
   const [showNotifications, setShowNotifications] = useState(false)
   const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS)
   const notificationRef = useRef(null)
   const bellButtonRef = useRef(null)
 
-  const unreadCount = notifications.length
+  const unreadCount = inAppNotificationsEnabled ? notifications.length : 0
 
   useEffect(() => {
     if (!showNotifications) return
@@ -106,7 +110,17 @@ export function Header({ onOpenSidebar, user }) {
                 </div>
               </div>
 
-              {unreadCount === 0 ? (
+              {!inAppNotificationsEnabled ? (
+                <div className="notification-empty">
+                  <BellOff size={18} aria-hidden="true" />
+                  <p>
+                    In-app notifications are muted.{' '}
+                    <Link to="/settings" onClick={() => setShowNotifications(false)}>
+                      Manage in Settings
+                    </Link>
+                  </p>
+                </div>
+              ) : unreadCount === 0 ? (
                 <div className="notification-empty">
                   <BellOff size={18} aria-hidden="true" />
                   <p>You&apos;re all caught up — no unread notifications.</p>

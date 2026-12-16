@@ -16,6 +16,10 @@ import {
   saveRoleConversation,
   saveRoleLanguage,
 } from '../../utils/aiConversationStorage'
+import {
+  CITIZEN_SETTINGS_EVENT,
+  getCitizenSettings,
+} from '../../services/citizenSettingsService'
 import { resolveCompanionAnimationState } from '../../utils/aiAnimationController'
 import '../../styles/ai-companion.css'
 
@@ -88,7 +92,17 @@ function AICompanionSession({ authenticatedRole }) {
   )
 
   const isMobile = useMediaQuery('(max-width: 767px)')
-  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const osPrefersReducedMotion = useMediaQuery(
+    '(prefers-reduced-motion: reduce)'
+  )
+  const [citizenReducedMotion, setCitizenReducedMotion] = useState(() =>
+    authenticatedRole === 'citizen'
+      ? getCitizenSettings().accessibility.reducedMotion
+      : false
+  )
+  const prefersReducedMotion =
+    osPrefersReducedMotion ||
+    (authenticatedRole === 'citizen' && citizenReducedMotion)
 
   const [initialSession] = useState(() =>
     loadRoleConversation(authenticatedRole)
@@ -111,6 +125,23 @@ function AICompanionSession({ authenticatedRole }) {
   )
   const [clearSignal, setClearSignal] = useState(0)
   const [isSuccess, setIsSuccess] = useState(false)
+
+  useEffect(() => {
+    if (authenticatedRole !== 'citizen') return undefined
+
+    function handleSettingsUpdated(event) {
+      const next = event?.detail || getCitizenSettings()
+      if (next?.language) {
+        setLanguage(next.language)
+      }
+      setCitizenReducedMotion(Boolean(next?.accessibility?.reducedMotion))
+    }
+
+    window.addEventListener(CITIZEN_SETTINGS_EVENT, handleSettingsUpdated)
+    return () => {
+      window.removeEventListener(CITIZEN_SETTINGS_EVENT, handleSettingsUpdated)
+    }
+  }, [authenticatedRole])
 
   useEffect(() => {
     messagesRef.current = messages
