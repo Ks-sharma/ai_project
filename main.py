@@ -6,6 +6,7 @@ from controllers.frontend_auth_controller import router as frontend_auth_router
 from controllers.government_auth_controller import router as government_auth_router
 from controllers.session_controller import router as session_router
 from controllers.issues_controller import router as issues_router
+from controllers.citizen_settings_controller import router as citizen_settings_router
 from core.config import settings
 
 app = FastAPI(
@@ -31,3 +32,4 @@ app.include_router(government_auth_router)
 app.include_router(session_router)
 app.include_router(frontend_auth_router)
 app.include_router(issues_router)
+app.include_router(citizen_settings_router)

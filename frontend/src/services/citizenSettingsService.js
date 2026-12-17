@@ -24,6 +24,8 @@ export const DEFAULT_CITIZEN_SETTINGS = {
   },
 }
 
+let settingsCache = { ...DEFAULT_CITIZEN_SETTINGS }
+
 function cloneSettings(settings) {
   return {
     language: settings.language,
@@ -113,7 +115,18 @@ function dispatchSettingsUpdated(settings) {
 }
 
 export function getCitizenSettings() {
-  return cloneSettings(DEFAULT_CITIZEN_SETTINGS)
+  return cloneSettings(settingsCache)
+}
+
+export async function loadCitizenSettings() {
+  try {
+    const data = await apiRequest('get', '/citizens/me/settings')
+    settingsCache = normalizeCitizenSettings(data)
+    dispatchSettingsUpdated(settingsCache)
+    return cloneSettings(settingsCache)
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, 'Unable to load saved settings.'))
+  }
 }
 
 export async function saveCitizenSettings(nextSettings) {
@@ -127,6 +140,7 @@ export async function saveCitizenSettings(nextSettings) {
       data: normalizeCitizenSettings(nextSettings),
     })
     const settings = normalizeCitizenSettings(data)
+    settingsCache = settings
     dispatchSettingsUpdated(settings)
     return { settings: cloneSettings(settings) }
   } catch (error) {
@@ -138,6 +152,7 @@ export async function resetCitizenSettings() {
   try {
     const data = await apiRequest('delete', '/citizens/me/settings')
     const settings = normalizeCitizenSettings(data || DEFAULT_CITIZEN_SETTINGS)
+    settingsCache = settings
     dispatchSettingsUpdated(settings)
     return { settings: cloneSettings(settings) }
   } catch (error) {
