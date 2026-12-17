@@ -19,7 +19,7 @@ export function WithdrawalReviewCard({ issue, onIssueUpdated }) {
   const req = issue?.withdrawalRequest
   if (!req) return null
 
-  const isPending = req.status === 'pending_demo_review'
+  const isPending = req.status === 'pending'
   const isApproved = req.status === 'approved'
 
   async function submitDecision(decision) {

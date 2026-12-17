@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Building2,
   RotateCcw,
   SearchX,
   SlidersHorizontal,
@@ -17,11 +16,8 @@ import { CategoryDistributionChart } from '../components/government/analytics/Ca
 import { PriorityAndEfficiencySection } from '../components/government/analytics/PriorityAndEfficiencySection'
 import {
   GOV_PRIORITY_META,
-  MOCK_GOVERNMENT_OFFICIAL,
-  MOCK_MUNICIPALITY,
 } from '../data/governmentDashboardMock'
-import { getDemoGovernmentIssues } from '../services/governmentIssueService'
-import { isDevPreviewActive } from '../utils/devPreview'
+import { getGovernmentIssues } from '../services/governmentIssueService'
 import {
   computeAnalyticsKpis,
   computeCategoryDistribution,
@@ -44,8 +40,7 @@ const DATE_RANGE_OPTIONS = [
 ]
 
 export function GovernmentAnalytics() {
-  const allIssues = getDemoGovernmentIssues()
-  const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
+  const allIssues = getGovernmentIssues()
 
   const [dateRange, setDateRange] = useState('all')
   const [wardFilter, setWardFilter] = useState('all')
@@ -171,7 +166,7 @@ export function GovernmentAnalytics() {
   }
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout>
       <div className="dashboard-content">
         {/* Page Heading */}
         <section
@@ -181,15 +176,6 @@ export function GovernmentAnalytics() {
           <div>
             <div className="gov-context-row">
               <span className="welcome-eyebrow">MUNICIPAL INTELLIGENCE</span>
-              <span className="gov-scope-pill">
-                <Building2 size={13} aria-hidden="true" />
-                <span>{MOCK_MUNICIPALITY.name}</span>
-              </span>
-              {isDemo && (
-                <span className="gov-demo-pill">
-                  Illustrative Demo Analytics
-                </span>
-              )}
             </div>
             <h1>Municipal Analytics</h1>
             <p>

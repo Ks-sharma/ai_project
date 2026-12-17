@@ -18,13 +18,13 @@ import {
   Check,
 } from 'lucide-react'
 import { MainLayout } from '../components/MainLayout'
-import { MOCK_CITIZEN_USER } from '../data/citizenDashboardMock'
+import { getCitizenUser } from '../utils/sessionUser'
 import {
   getIssueSummaryCounts,
   ISSUE_CATEGORIES,
   ISSUE_STATUS_META,
 } from '../data/myIssuesMock'
-import { getCitizenIssues } from '../services/issueService'
+import { useCitizenIssues } from '../hooks/useCitizenIssues'
 
 const VALID_STATUSES = new Set([
   'all',
@@ -36,7 +36,8 @@ const VALID_STATUSES = new Set([
 ])
 
 export function MyIssues() {
-  const issues = getCitizenIssues()
+  const citizenUser = getCitizenUser()
+  const { issues, isLoading, error, reload } = useCitizenIssues()
   const categoryOptions = useMemo(
     () =>
       Array.from(
@@ -151,7 +152,7 @@ export function MyIssues() {
   }
 
   return (
-    <MainLayout user={MOCK_CITIZEN_USER}>
+    <MainLayout user={citizenUser}>
       <div className="dashboard-content">
         {/* Live region for clipboard copy feedback */}
         <span className="sr-only" aria-live="polite">
@@ -320,7 +321,17 @@ export function MyIssues() {
             </div>
           </div>
 
-          {issues.length === 0 ? (
+          {error ? (
+            <div className="issues-empty-state" role="alert">
+              <h3>Reports could not be loaded</h3>
+              <p>{error}</p>
+              <button type="button" className="quick-action-btn" onClick={reload}>
+                Try again
+              </button>
+            </div>
+          ) : isLoading ? (
+            <div className="issues-empty-state" role="status">Loading your reports…</div>
+          ) : issues.length === 0 ? (
             <div className="issues-empty-state" role="status">
               <span className="empty-state-icon" aria-hidden="true">
                 <Inbox size={26} />

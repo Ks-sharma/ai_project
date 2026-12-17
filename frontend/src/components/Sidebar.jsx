@@ -10,7 +10,6 @@ import {
   LogOut,
   X,
 } from 'lucide-react'
-import { exitDevPreview } from '../utils/devPreview'
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,7 +25,6 @@ export function Sidebar({ isOpen, onClose }) {
 
   function handleLogout() {
     sessionStorage.removeItem('civiclens_session')
-    exitDevPreview()
     if (onClose) onClose()
     navigate('/')
   }

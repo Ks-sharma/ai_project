@@ -66,8 +66,8 @@ export function AIChatPanel({
         <div className="ai-demo-notice" role="note">
           <Info size={14} aria-hidden="true" />
           <span>
-            AI backend integration is pending. Messages, attachments, and language
-            preferences are handled locally in demo mode.
+            AI service is unavailable. Messages and attachments will not be sent until
+            the AI backend endpoint is configured.
           </span>
         </div>
       )}

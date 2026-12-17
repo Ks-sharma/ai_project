@@ -4,7 +4,6 @@ import {
   Camera,
   CheckCircle2,
   ImagePlus,
-  Info,
   Upload,
   X,
 } from 'lucide-react'
@@ -98,13 +97,6 @@ export function CitizenAdditionalEvidence({
         </h2>
       </div>
 
-      <div className="citizen-demo-note" role="note">
-        <Info size={14} aria-hidden="true" />
-        <span>
-          Attachments are demo-local until FastAPI storage is connected. Image
-          thumbnails do not persist after a full page refresh.
-        </span>
-      </div>
 
       {evidence.length > 0 && (
         <div className="citizen-submitted-evidence">

@@ -17,7 +17,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react'
 import { MainLayout } from '../components/MainLayout'
-import { MOCK_CITIZEN_USER } from '../data/citizenDashboardMock'
+import { getCitizenUser } from '../utils/sessionUser'
 import {
   MAX_IMAGES_COUNT,
   REPORT_CATEGORIES,
@@ -54,7 +54,16 @@ const INITIAL_ERRORS = {
   pinCode: '',
 }
 
+function createSubmissionKey() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16)
+    return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16)
+  })
+}
+
 export function ReportIssue() {
+  const citizenUser = getCitizenUser()
   const [step, setStep] = useState('form') // 'form' | 'review' | 'success'
   const [values, setValues] = useState(INITIAL_VALUES)
   const [errors, setErrors] = useState(INITIAL_ERRORS)
@@ -65,6 +74,7 @@ export function ReportIssue() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [confirmation, setConfirmation] = useState(null)
   const [copiedTrackingId, setCopiedTrackingId] = useState(false)
+  const idempotencyKeyRef = useRef(createSubmissionKey())
 
   const photosRef = useRef([])
   const fileInputRef = useRef(null)
@@ -195,7 +205,7 @@ export function ReportIssue() {
       const result = await submitIssueReport({
         ...values,
         photos,
-      })
+      }, idempotencyKeyRef.current)
       setConfirmation(result)
       setStep('success')
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -232,11 +242,12 @@ export function ReportIssue() {
     setSubmitError('')
     setConfirmation(null)
     setCopiedTrackingId(false)
+    idempotencyKeyRef.current = createSubmissionKey()
     setStep('form')
   }
 
   return (
-    <MainLayout user={MOCK_CITIZEN_USER}>
+    <MainLayout user={citizenUser}>
       <div className="dashboard-content report-page-content">
         {/* Page Heading */}
         <section className="welcome-banner" aria-label="Report an Issue header">
@@ -306,6 +317,7 @@ export function ReportIssue() {
                     id="report-title"
                     name="title"
                     type="text"
+                    maxLength={160}
                     placeholder="e.g., Broken streetlight near Oakwood crosswalk"
                     value={values.title}
                     onChange={(e) => handleFieldChange('title', e.target.value)}
@@ -382,6 +394,7 @@ export function ReportIssue() {
                     id="report-description"
                     name="description"
                     rows={4}
+                    maxLength={5000}
                     placeholder="Share helpful details such as how long the issue has been present and any safety impact..."
                     value={values.description}
                     onChange={(e) =>
@@ -439,6 +452,7 @@ export function ReportIssue() {
                     id="report-street"
                     name="streetAddress"
                     type="text"
+                    maxLength={300}
                     placeholder="e.g., 240 Maple Street, near Bus Stop #4"
                     value={values.streetAddress}
                     onChange={(e) =>
@@ -473,6 +487,7 @@ export function ReportIssue() {
                     id="report-locality"
                     name="locality"
                     type="text"
+                    maxLength={160}
                     placeholder="e.g., Downtown District"
                     value={values.locality}
                     onChange={(e) =>
@@ -507,6 +522,7 @@ export function ReportIssue() {
                     id="report-landmark"
                     name="landmark"
                     type="text"
+                    maxLength={200}
                     placeholder="e.g., Opposite Central Library"
                     value={values.landmark}
                     onChange={(e) =>
@@ -524,6 +540,7 @@ export function ReportIssue() {
                     id="report-city"
                     name="city"
                     type="text"
+                    maxLength={120}
                     placeholder="e.g., Bengaluru"
                     value={values.city}
                     onChange={(e) => handleFieldChange('city', e.target.value)}
@@ -863,7 +880,7 @@ export function ReportIssue() {
               <CheckCircle2 size={32} />
             </div>
 
-            <h2 id="confirmation-heading">Report Ready — Confirmation</h2>
+            <h2 id="confirmation-heading">Report Submitted</h2>
             <p className="confirmation-subtitle">
               Your issue report details have been recorded for{' '}
               <strong>{values.title}</strong>.
@@ -871,7 +888,7 @@ export function ReportIssue() {
 
             <div className="confirmation-tracking-box">
               <span className="review-label">
-                {confirmation.isDemo ? 'DEMO TRACKING ID' : 'TRACKING ID'}
+                TRACKING ID
               </span>
               <div className="confirmation-id-row">
                 <strong className="confirmation-id">
@@ -896,17 +913,6 @@ export function ReportIssue() {
                 </button>
               </div>
             </div>
-
-            {confirmation.isDemo && (
-              <div className="demo-confirmation-notice" role="note">
-                <AlertCircle size={17} aria-hidden="true" />
-                <p>
-                  <strong>Demo Submission Only:</strong> Backend API integration
-                  is pending. This mock submission was not sent to a government
-                  agency.
-                </p>
-              </div>
-            )}
 
             <div className="confirmation-actions">
               <Link to="/dashboard" className="report-secondary-btn">

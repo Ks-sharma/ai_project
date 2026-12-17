@@ -42,7 +42,8 @@ import {
   getGovernmentProfile,
 } from '../services/governmentProfileService'
 import { computeIssueTrendSeries } from '../utils/governmentAnalytics'
-import { getDemoGovernmentIssues } from '../services/governmentIssueService'
+import { getGovernmentIssues } from '../services/governmentIssueService'
+import { getGovernmentUser } from '../utils/sessionUser'
 
 const KPI_ICONS = {
   total: FileText,
@@ -61,8 +62,19 @@ function getActivityIcon(action) {
 }
 
 export function GovernmentDashboard() {
-  const [official, setOfficial] = useState(() => getGovernmentProfile())
-  const issues = getDemoGovernmentIssues()
+  const [official, setOfficial] = useState(() => {
+    const sessionOfficial = getGovernmentUser()
+    const profile = getGovernmentProfile()
+    return {
+      ...profile,
+      ...sessionOfficial,
+      name: sessionOfficial.name || profile.name,
+      initials: sessionOfficial.initials || profile.initials,
+      title: profile.title,
+      municipalityName: profile.municipalityName,
+    }
+  })
+  const issues = getGovernmentIssues()
 
   useEffect(() => {
     function handleGovProfileUpdated(event) {
@@ -95,7 +107,11 @@ export function GovernmentDashboard() {
               <span className="welcome-eyebrow">MUNICIPAL OPERATIONS</span>
               <span className="gov-scope-pill">
                 <Building2 size={13} aria-hidden="true" />
-                <span>Viewing issues across {official.municipalityName}</span>
+                <span>
+                  {official.municipalityName
+                    ? `Viewing issues across ${official.municipalityName}`
+                    : 'Issue data for your assigned service area'}
+                </span>
               </span>
             </div>
             <h1>Good morning, {official.name}</h1>

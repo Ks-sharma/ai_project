@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   Bell,
@@ -14,7 +14,7 @@ import {
 import { MainLayout } from '../components/MainLayout'
 import {
   getCitizenSettings,
-  isDemoSettingsModeActive,
+  loadCitizenSettings,
   resetCitizenSettings,
   saveCitizenSettings,
 } from '../services/citizenSettingsService'
@@ -44,10 +44,36 @@ export function CitizenSettings() {
   const [formSettings, setFormSettings] = useState(() => getCitizenSettings())
   const [isSaving, setIsSaving] = useState(false)
   const [isResetting, setIsResetting] = useState(false)
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true)
+  const [settingsLoaded, setSettingsLoaded] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [feedbackSuccess, setFeedbackSuccess] = useState('')
   const [feedbackError, setFeedbackError] = useState('')
 
-  const isDemo = isDemoSettingsModeActive()
+  useEffect(() => {
+    let active = true
+    loadCitizenSettings()
+      .then((settings) => {
+        if (!active) return
+        setSavedSettings(settings)
+        setFormSettings(settings)
+        setSettingsLoaded(true)
+        setFeedbackError('')
+      })
+      .catch((error) => {
+        if (active) {
+          setFeedbackError(error.message || 'Unable to load saved settings.')
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingSettings(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [loadAttempt])
+
   const hasChanges = useMemo(
     () => !areSettingsEqual(savedSettings, formSettings),
     [savedSettings, formSettings]
@@ -109,7 +135,7 @@ export function CitizenSettings() {
 
   async function handleSave(event) {
     event.preventDefault()
-    if (isSaving || isResetting || !hasChanges) return
+    if (isSaving || isResetting || isLoadingSettings || !settingsLoaded || !hasChanges) return
 
     clearFeedback()
     setIsSaving(true)
@@ -117,11 +143,7 @@ export function CitizenSettings() {
       const result = await saveCitizenSettings(formSettings)
       setSavedSettings(result.settings)
       setFormSettings(result.settings)
-      setFeedbackSuccess(
-        result.isDemo
-          ? 'Demo settings saved locally in this session (backend integration pending).'
-          : 'Settings saved.'
-      )
+      setFeedbackSuccess('Settings saved.')
     } catch (err) {
       setFeedbackError(
         err instanceof Error
@@ -134,7 +156,7 @@ export function CitizenSettings() {
   }
 
   async function handleReset() {
-    if (isSaving || isResetting) return
+    if (isSaving || isResetting || isLoadingSettings || !settingsLoaded) return
 
     clearFeedback()
     setIsResetting(true)
@@ -142,7 +164,7 @@ export function CitizenSettings() {
       const result = await resetCitizenSettings()
       setSavedSettings(result.settings)
       setFormSettings(result.settings)
-      setFeedbackSuccess('Settings reset to defaults for this session.')
+      setFeedbackSuccess('Settings reset.')
     } catch (err) {
       setFeedbackError(
         err instanceof Error
@@ -154,7 +176,14 @@ export function CitizenSettings() {
     }
   }
 
-  const busy = isSaving || isResetting
+  const busy = isSaving || isResetting || isLoadingSettings
+  const controlsDisabled = busy || !settingsLoaded
+
+  function retryLoadingSettings() {
+    setFeedbackError('')
+    setIsLoadingSettings(true)
+    setLoadAttempt((attempt) => attempt + 1)
+  }
 
   return (
     <MainLayout>
@@ -175,9 +204,6 @@ export function CitizenSettings() {
                 Unsaved changes
               </span>
             )}
-            {isDemo && (
-              <span className="profile-demo-pill">Demo Session Settings</span>
-            )}
           </div>
         </section>
 
@@ -195,6 +221,18 @@ export function CitizenSettings() {
           <div className="profile-feedback profile-feedback--error" role="alert">
             <AlertCircle size={18} aria-hidden="true" />
             <span>{feedbackError}</span>
+            {!settingsLoaded && !isLoadingSettings && (
+              <button type="button" className="text-button" onClick={retryLoadingSettings}>
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+
+        {isLoadingSettings && (
+          <div className="profile-feedback" role="status" aria-live="polite">
+            <Loader2 size={18} className="spin-icon" aria-hidden="true" />
+            <span>Loading your saved settings…</span>
           </div>
         )}
 
@@ -217,7 +255,7 @@ export function CitizenSettings() {
                     id="settings-language"
                     value={formSettings.language}
                     onChange={(e) => handleLanguageChange(e.target.value)}
-                    disabled={busy}
+                    disabled={controlsDisabled}
                   >
                     {AI_LANGUAGES.map((lang) => (
                       <option key={lang.code} value={lang.code}>
@@ -258,7 +296,7 @@ export function CitizenSettings() {
                     className="settings-switch-input"
                     checked={formSettings.notifications.email}
                     onChange={() => handleNotificationToggle('email')}
-                    disabled={busy}
+                    disabled={controlsDisabled}
                   />
                 </label>
 
@@ -276,7 +314,7 @@ export function CitizenSettings() {
                     className="settings-switch-input"
                     checked={formSettings.notifications.sms}
                     onChange={() => handleNotificationToggle('sms')}
-                    disabled={busy}
+                    disabled={controlsDisabled}
                   />
                 </label>
 
@@ -295,7 +333,7 @@ export function CitizenSettings() {
                     className="settings-switch-input"
                     checked={formSettings.notifications.inApp}
                     onChange={() => handleNotificationToggle('inApp')}
-                    disabled={busy}
+                    disabled={controlsDisabled}
                   />
                 </label>
               </div>
@@ -329,7 +367,7 @@ export function CitizenSettings() {
                             value={opt.value}
                             checked={active}
                             onChange={() => handleFontSizeChange(opt.value)}
-                            disabled={busy}
+                            disabled={controlsDisabled}
                           />
                           <span className="settings-segment-label">
                             {opt.label}
@@ -364,7 +402,7 @@ export function CitizenSettings() {
                       onChange={() =>
                         handleAccessibilityToggle('reducedMotion')
                       }
-                      disabled={busy}
+                      disabled={controlsDisabled}
                     />
                   </label>
 
@@ -386,7 +424,7 @@ export function CitizenSettings() {
                       className="settings-switch-input"
                       checked={formSettings.accessibility.highContrast}
                       onChange={() => handleAccessibilityToggle('highContrast')}
-                      disabled={busy}
+                      disabled={controlsDisabled}
                     />
                   </label>
                 </div>
@@ -416,7 +454,7 @@ export function CitizenSettings() {
                         value="light"
                         checked={formSettings.appearance.theme === 'light'}
                         onChange={() => handleThemeChange('light')}
-                        disabled={busy}
+                        disabled={controlsDisabled}
                       />
                       <span className="settings-theme-icon" aria-hidden="true">
                         <Sun size={18} />
@@ -436,7 +474,7 @@ export function CitizenSettings() {
                         value="dark"
                         checked={formSettings.appearance.theme === 'dark'}
                         onChange={() => handleThemeChange('dark')}
-                        disabled={busy}
+                        disabled={controlsDisabled}
                       />
                       <span className="settings-theme-icon" aria-hidden="true">
                         <Moon size={18} />
@@ -457,7 +495,7 @@ export function CitizenSettings() {
               type="button"
               className="report-secondary-btn"
               onClick={handleReset}
-              disabled={busy}
+              disabled={controlsDisabled}
             >
               {isResetting ? (
                 <>
@@ -479,7 +517,7 @@ export function CitizenSettings() {
             <button
               type="submit"
               className="quick-action-btn"
-              disabled={!hasChanges || busy}
+              disabled={!settingsLoaded || !hasChanges || busy}
             >
               {isSaving ? (
                 <>

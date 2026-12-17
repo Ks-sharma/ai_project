@@ -22,14 +22,11 @@ import { WithdrawalReviewCard } from '../components/government/WithdrawalReviewC
 import {
   GOV_PRIORITY_META,
   GOV_STATUS_META,
-  MOCK_GOVERNMENT_OFFICIAL,
 } from '../data/governmentDashboardMock'
 import { fetchGovernmentIssueById } from '../services/governmentIssueService'
-import { isDevPreviewActive } from '../utils/devPreview'
 
 export function GovernmentIssueDetails() {
   const { issueId } = useParams()
-  const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
 
   const [issue, setIssue] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -85,7 +82,7 @@ export function GovernmentIssueDetails() {
     : null
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout>
       <div className="dashboard-content">
         {/* Top Navigation */}
         <nav className="details-nav-bar" aria-label="Government issue navigation">
@@ -95,12 +92,6 @@ export function GovernmentIssueDetails() {
               <span>Back to All Issues</span>
             </Link>
           </div>
-
-          {isDemo && (
-            <span className="gov-demo-pill">
-              Development Preview · Mock Triage Data
-            </span>
-          )}
         </nav>
 
         {/* Loading State */}
@@ -146,7 +137,7 @@ export function GovernmentIssueDetails() {
             <p>
               No municipal issue matching tracking ID{' '}
               <strong>{issueId}</strong> was found in{' '}
-              {MOCK_GOVERNMENT_OFFICIAL.municipalityName}.
+              your assigned service area.
             </p>
             <div className="details-state-actions">
               <Link to="/government/issues" className="quick-action-btn">

@@ -29,8 +29,9 @@ import {
   getGovernmentFilterOptions,
   paginateItems,
 } from '../data/governmentDashboardMock'
-import { getDemoGovernmentIssues } from '../services/governmentIssueService'
+import { getGovernmentIssues } from '../services/governmentIssueService'
 import { isDevPreviewActive } from '../utils/devPreview'
+import { getGovernmentUser } from '../utils/sessionUser'
 
 const SUMMARY_ICONS = {
   total: FileText,
@@ -50,8 +51,12 @@ const SORT_OPTIONS = [
 const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
 export function GovernmentIssues() {
-  const issues = getDemoGovernmentIssues()
+  const issues = getGovernmentIssues()
   const isDemo = import.meta.env.DEV && isDevPreviewActive('government')
+  const sessionOfficial = getGovernmentUser()
+  const activeOfficial = sessionOfficial.name
+    ? { ...MOCK_GOVERNMENT_OFFICIAL, ...sessionOfficial }
+    : MOCK_GOVERNMENT_OFFICIAL
   const [searchParams, setSearchParams] = useSearchParams()
 
   const validStatuses = useMemo(
@@ -164,7 +169,7 @@ export function GovernmentIssues() {
   }
 
   return (
-    <GovernmentLayout official={MOCK_GOVERNMENT_OFFICIAL}>
+    <GovernmentLayout official={activeOfficial}>
       <div className="dashboard-content">
         {/* Page Header */}
         <section

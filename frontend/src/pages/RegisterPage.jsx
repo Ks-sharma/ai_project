@@ -149,6 +149,7 @@ export function RegisterPage() {
     acceptTerms: '',
   })
   const [authError, setAuthError] = useState('')
+  const [infoMessage, setInfoMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   const fullNameRef = useRef(null)
@@ -197,6 +198,7 @@ export function RegisterPage() {
 
   function handleFieldChange(field, value) {
     setAuthError('')
+    setInfoMessage('')
 
     if (field === 'fullName') {
       setFullName(value)
@@ -292,13 +294,13 @@ export function RegisterPage() {
     const formattedPhone = `${countryCode}${phone.replace(/\D/g, '')}`
 
     try {
-      await registerCitizen({
+      const result = await registerCitizen({
         fullName,
         email,
         phone: formattedPhone,
         password,
       })
-      // Navigation or confirmation handling will be wired here once the backend registration response schema is finalized.
+      setInfoMessage(result.message || 'Account created. You can now sign in.')
     } catch (error) {
       setAuthError(
         error instanceof Error
@@ -634,6 +636,15 @@ export function RegisterPage() {
           <div className="form-error-banner" role="alert">
             <AlertCircle size={17} aria-hidden="true" />
             <span>{authError}</span>
+          </div>
+        )}
+
+        {infoMessage && (
+          <div className="form-message" role="status">
+            {infoMessage}{' '}
+            <Link to="/login" className="text-button register-button">
+              Sign in
+            </Link>
           </div>
         )}
 

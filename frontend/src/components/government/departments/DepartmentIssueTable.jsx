@@ -31,12 +31,10 @@ export function DepartmentIssueTable({
     setReassigningId(issueId)
 
     try {
-      const result = await assignIssueDepartment(issueId, nextDepartment)
+      await assignIssueDepartment(issueId, nextDepartment)
       setFeedback({
         type: 'success',
-        message: result.isDemo
-          ? `Demo: ${issueId} reassigned to ${nextDepartment} in this session.`
-          : `${issueId} reassigned to ${nextDepartment}.`,
+        message: `${issueId} reassigned to ${nextDepartment}.`,
       })
       if (onIssueReassigned) {
         onIssueReassigned()

@@ -49,10 +49,8 @@ export function IssueTrendChart({ trendData }) {
         <div className="analytics-info-banner" role="note">
           <Info size={16} aria-hidden="true" />
           <span>
-            <strong>Resolution trend unavailable:</strong> Existing mock
-            records do not include verified resolution timestamps, so the
-            resolved series is omitted rather than displaying a misleading zero
-            line. Resolving an issue in Triage records a live demo timestamp.
+            <strong>Resolution trend unavailable:</strong> No resolved issue records with verified resolution timestamps are available,
+            so the resolved series is omitted.
           </span>
         </div>
       ) : (

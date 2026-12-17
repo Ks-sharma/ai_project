@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
 
 export function CitizenWithdrawalCard({
   status,
@@ -152,13 +152,6 @@ export function CitizenWithdrawalCard({
               aria-label="Confirm withdrawal request"
               onSubmit={handleConfirm}
             >
-              <div className="citizen-demo-note" role="note">
-                <Info size={14} aria-hidden="true" />
-                <span>
-                  Demo Mode: Submitting a request does not automatically cancel
-                  the report.
-                </span>
-              </div>
 
               <label
                 htmlFor="citizen-withdrawal-reason"

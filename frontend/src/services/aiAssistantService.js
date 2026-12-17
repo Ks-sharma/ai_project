@@ -49,7 +49,7 @@ export async function sendAssistantMessage({
     // Brief delay so loading/thinking UI states can be observed cleanly
     await new Promise((resolve) => setTimeout(resolve, 450))
     const error = new Error(
-      'CivicLens AI service is not connected yet. Backend integration is pending—no live AI response or server upload is available in demo mode.'
+      'CivicLens AI service is not connected. Configure the AI backend endpoint to continue.'
     )
     error.code = 'AI_BACKEND_NOT_CONFIGURED'
     throw error

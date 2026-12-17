@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+supabase
+pydantic-settings
+email-validator
+bcrypt
+python-jose[cryptography]
+redis
+python-multipart

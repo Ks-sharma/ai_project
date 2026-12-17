@@ -18,7 +18,7 @@ import {
   getRecentIssues,
 } from '../data/citizenDashboardMock'
 import { getCitizenProfile } from '../services/citizenProfileService'
-import { getCitizenIssues } from '../services/issueService'
+import { useCitizenIssues } from '../hooks/useCitizenIssues'
 
 const STAT_ICONS = {
   total: FileText,
@@ -30,7 +30,7 @@ const STAT_ICONS = {
 export function CitizenDashboard() {
   const navigate = useNavigate()
   const citizenUser = getCitizenProfile()
-  const issues = getCitizenIssues()
+  const { issues, isLoading, error, reload } = useCitizenIssues()
   const dashboardStats = getDashboardStats(issues)
   const recentIssues = getRecentIssues(issues, 5)
 
@@ -98,7 +98,17 @@ export function CitizenDashboard() {
             </Link>
           </div>
 
-          {recentIssues.length === 0 ? (
+          {error ? (
+            <div className="issues-empty-state" role="alert">
+              <h3>Reports could not be loaded</h3>
+              <p>{error}</p>
+              <button type="button" className="quick-action-btn" onClick={reload}>
+                Try again
+              </button>
+            </div>
+          ) : isLoading ? (
+            <div className="issues-empty-state" role="status">Loading your reports…</div>
+          ) : recentIssues.length === 0 ? (
             <div className="issues-empty-state" role="status">
               <span className="empty-state-icon" aria-hidden="true">
                 <Inbox size={26} />
